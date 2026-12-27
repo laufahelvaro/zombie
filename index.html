@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deadline FPS — 3D Zombie Wave</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="damageFlash"></div>
+
+  <!-- Start Screen -->
+  <div id="startOverlay" class="overlay">
+    <div class="panel">
+      <div class="badge">3D FIRST-PERSON SHOOTER</div>
+      <h1>DEADLINE <span>FPS</span></h1>
+      <p>Bertahan dari gelombang <strong>Zombie</strong> di kota terbengkalai! Bisa main pakai <strong>Laptop tanpa mouse</strong>, <strong>Mouse FPS</strong>, maupun <strong>HP</strong>.</p>
+      <div class="ctrl-grid">
+        <div><kbd>WASD</kbd> Jalan</div>
+        <div><kbd>← / →</kbd> Putar Kamera</div>
+        <div><kbd>Space / Klik</kbd> Tembak</div>
+        <div><kbd>R</kbd> Reload</div>
+        <div><kbd>G</kbd> Granat</div>
+        <div><kbd>1 / 2 / 3</kbd> Ganti Senjata</div>
+      </div>
+      <div class="hi-row">Best Wave: <strong id="startWave">1</strong> • Best Score: <strong id="startScore">0</strong></div>
+
+      <!-- Akun (Nickname + Sandi) & Mabar Room -->
+      <div class="online-box">
+        <div class="auth-row">
+          <input id="nickInput" type="text" maxlength="16" placeholder="Username / Nickname" />
+          <input id="passInput" type="password" maxlength="24" placeholder="Sandi (min 4)" />
+        </div>
+        <div class="room-row">
+          <button id="loginBtn" class="mini-btn cyan-b">MASUK</button>
+          <button id="regBtn" class="mini-btn green-b">DAFTAR</button>
+          <button id="logoutBtn" class="mini-btn gray-b hidden">GANTI AKUN</button>
+        </div>
+        <div id="authStatus" class="room-status">Guest Mode • Daftar/Masuk biar progres aman lintas HP!</div>
+        <div class="room-row">
+          <input id="roomInput" type="text" maxlength="8" placeholder="Kode Room (opsional)" />
+          <button id="createRoomBtn" class="mini-btn cyan-b">BUAT ROOM</button>
+          <button id="joinRoomBtn" class="mini-btn green-b">GABUNG</button>
+        </div>
+        <div id="roomStatus" class="room-status">Mode: Solo (buat/gabung room buat mabar!)</div>
+      </div>
+
+      <div class="start-actions">
+        <button id="playBtn" class="btn-start">MULAI SURVIVE</button>
+        <button id="lbBtn" class="btn-lb">🏆 TOP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="lbOverlay" class="overlay hidden">
+    <div class="panel">
+      <div class="badge">GLOBAL LEADERBOARD</div>
+      <h2>🏆 TOP 10 SURVIVOR</h2>
+      <div id="lbList" class="lb-list">Memuat...</div>
+      <button id="lbClose" class="btn-start">TUTUP</button>
+    </div>
+  </div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="top-bar">
+      <div class="stat"><span class="l">WAVE</span><span class="v red" id="waveText">1</span></div>
+      <div class="stat"><span class="l">ZOMBIE</span><span class="v amber" id="leftText">6</span></div>
+      <div class="stat"><span class="l">CASH</span><span class="v green" id="cashText">$0</span></div>
+      <div class="stat"><span class="l">SCORE</span><span class="v gold" id="scoreText">0</span></div>
+      <button id="autoBtn" class="stat toggle-on"><span class="l">AUTO AIM</span><span class="v green" id="autoText">ON</span></button>
+    </div>
+    <div id="teamHud"></div>
+
+    <!-- Crosshair & Hit Marker -->
+    <div id="crosshair">
+      <div class="ch h"></div>
+      <div class="ch v"></div>
+      <div id="hitMark"></div>
+    </div>
+    <div id="popMsg" class="hidden">HEADSHOT!</div>
+
+    <!-- Bottom Status & Weapons -->
+    <div class="bottom-bar">
+      <div class="hp-wrap">
+        <div class="hp-lbl">HP <span id="hpText">100</span></div>
+        <div class="hp-track"><div id="hpFill"></div></div>
+      </div>
+      <div class="weap-row">
+        <button class="w-btn active" id="w1">[1] PISTOL</button>
+        <button class="w-btn" id="w2">[2] SMG ($250)</button>
+        <button class="w-btn" id="w3">[3] SHOTGUN ($500)</button>
+        <button class="w-btn heal" id="buyHeal">MEDKIT ($150)</button>
+      </div>
+      <div class="ammo-box">
+        <div id="ammoText">12 / 12</div>
+        <div id="grenText">💣 <span id="grenCount">2</span> [G]</div>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="mobileUI" class="hidden">
+      <div id="joyBase"><div id="joyKnob"></div></div>
+      <div class="m-btns">
+        <button id="mFire" class="m-btn fire">FIRE</button>
+        <button id="mReload" class="m-btn reload">R</button>
+        <button id="mGren" class="m-btn gren">💣</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over -->
+  <div id="overOverlay" class="overlay hidden">
+    <div class="panel">
+      <div class="badge red-b">YOU DIED</div>
+      <h1>WAVE <span id="endWave">1</span></h1>
+      <div class="sum">
+        <div>Score: <strong id="endScore">0</strong></div>
+        <div>Kills: <strong id="endKills">0</strong></div>
+        <div>Best Wave: <strong id="endBestWave">1</strong></div>
+        <div>Best Score: <strong id="endBestScore">0</strong></div>
+      </div>
+      <button id="retryBtn" class="btn-start">MAIN LAGI</button>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
