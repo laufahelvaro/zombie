@@ -905,7 +905,7 @@ function animate() {
   if (keys.ArrowLeft) yaw += dt * 2.2;
   if (keys.ArrowRight) yaw -= dt * 2.2;
 
-  // Optional gentle auto-aim lock onto nearest zombie!
+  // Smart auto-aim: smoothly tracks nearest zombie anywhere so it always feels snappy!
   if (autoAim && zombies.length > 0 && document.pointerLockElement !== canvas) {
     let nearest = zombies[0], bd = Infinity;
     zombies.forEach((z) => {
@@ -915,8 +915,8 @@ function animate() {
     const tx = nearest.mesh.position.x - px;
     const tz = nearest.mesh.position.z - pz;
     const targetYaw = Math.atan2(-tx, -tz);
-    let diff = ((targetYaw - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    yaw += diff * Math.min(1, dt * 6.5);
+    const diff = ((targetYaw - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    yaw += diff * Math.min(1, dt * 7.5);
     pitch += (0 - pitch) * Math.min(1, dt * 5);
   }
 
@@ -963,6 +963,22 @@ function animate() {
     sfx(440, 0.28, 'triangle', 0.09, 780);
     updateHUD();
   }
+
+  // Rear zombie warning indicator (alerts when any zombie is behind you within 18m!)
+  let rearDanger = false;
+  for (let i = 0; i < zombies.length; i++) {
+    const z = zombies[i];
+    const tx = z.mesh.position.x - px;
+    const tz = z.mesh.position.z - pz;
+    const d = Math.hypot(tx, tz);
+    if (d < 18) {
+      const tYaw = Math.atan2(-tx, -tz);
+      const ang = Math.abs((((tYaw - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI));
+      if (ang > 1.85) { rearDanger = true; break; }
+    }
+  }
+  const rw = document.getElementById('rearWarn');
+  if (rw) rw.classList.toggle('hidden', !rearDanger);
 
   // Update zombies
   for (let i = zombies.length - 1; i >= 0; i--) {
