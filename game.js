@@ -1,11 +1,111 @@
 import * as THREE from 'three';
 
-// ================= AUDIO SFX =================
+// ================= AUTO UPDATE CHECKER (WEB & APK) =================
+const GAME_VERSION = '1.2.0';
+async function checkForUpdate() {
+  try {
+    const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const info = await res.json();
+    if (info && info.version && info.version !== GAME_VERSION) {
+      document.getElementById('updTitle').textContent = `🚀 UPDATE v${info.version} TERSEDIA!`;
+      document.getElementById('updNotes').textContent = info.notes || 'Ketuk UPDATE untuk memuat versi terbaru.';
+      document.getElementById('updateBanner').classList.remove('hidden');
+    }
+  } catch {}
+}
+document.getElementById('updBtn').onclick = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', Date.now());
+  window.location.replace(url.toString());
+};
+document.getElementById('updClose').onclick = () => {
+  document.getElementById('updateBanner').classList.add('hidden');
+};
+checkForUpdate();
+setInterval(() => { if (mode !== 'playing') checkForUpdate(); }, 60000);
+
+// ================= AUDIO SFX & BACKGROUND MUSIC =================
 let audioCtx = null;
+let musicMuted = false;
+let musicTimer = null;
+let musicStep = 0;
+
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
+  startMusicLoop();
 }
+
+function playKick(t) {
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(125, t);
+  o.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+  g.gain.setValueAtTime(0.14, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + 0.19);
+}
+
+function playBass(t, freq, dur = 0.22) {
+  const o = audioCtx.createOscillator();
+  const f = audioCtx.createBiquadFilter();
+  const g = audioCtx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(freq, t);
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(420, t);
+  g.gain.setValueAtTime(0.055, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(f); f.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+function playLead(t, freq) {
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.032, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + 0.22);
+}
+
+const BASS_LINE = [55, 55, 65.4, 55, 49, 49, 58.3, 49]; // A1-C2-G1-Bb1 dark synth groove
+const ARP_LINE  = [220, 261.6, 329.6, 261.6, 196, 246.9, 293.7, 246.9];
+
+function startMusicLoop() {
+  if (musicTimer) return;
+  musicTimer = setInterval(() => {
+    if (!audioCtx || musicMuted || audioCtx.state !== 'running') return;
+    const t = audioCtx.currentTime;
+    const idx = musicStep % 8;
+    const intensity = mode === 'playing' ? 1.0 : 0.45;
+    if (mode === 'playing') {
+      if (idx % 2 === 0) playKick(t);
+      if (idx === 1 || idx === 5) playLead(t, ARP_LINE[idx]);
+      playLead(t, ARP_LINE[idx] * (wave >= 3 ? 1.5 : 1.0));
+    }
+    if (idx % 2 === 0 || mode === 'playing') {
+      const o = audioCtx.createOscillator();
+      const f = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(BASS_LINE[idx], t);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(mode === 'playing' ? 460 : 240, t);
+      g.gain.setValueAtTime(0.055 * intensity, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(f); f.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + 0.24);
+    }
+    musicStep += 1;
+  }, 240);
+}
+
 function sfx(freq, dur, type = 'sawtooth', vol = 0.08, endFreq = null) {
   if (!audioCtx) return;
   const o = audioCtx.createOscillator();
@@ -772,6 +872,13 @@ autoBtn.onclick = () => {
   const at = document.getElementById('autoText');
   at.textContent = autoAim ? 'ON' : 'OFF';
   at.className = 'v ' + (autoAim ? 'green' : 'pink');
+};
+document.getElementById('muteBtn').onclick = () => {
+  initAudio();
+  musicMuted = !musicMuted;
+  const mt = document.getElementById('muteText');
+  mt.textContent = musicMuted ? 'OFF' : 'ON';
+  mt.className = 'v ' + (musicMuted ? 'red' : 'green');
 };
 
 document.getElementById('playBtn').onclick = () => {

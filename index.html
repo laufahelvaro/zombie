@@ -22,6 +22,16 @@
   <canvas id="gameCanvas"></canvas>
   <div id="damageFlash"></div>
 
+  <!-- Auto Update Notification Banner -->
+  <div id="updateBanner" class="hidden">
+    <div class="upd-text">
+      <strong id="updTitle">🚀 UPDATE TERSEDIA!</strong>
+      <div id="updNotes">Versi baru sudah siap.</div>
+    </div>
+    <button id="updBtn" class="upd-btn">UPDATE SEKARANG</button>
+    <button id="updClose" class="upd-x">✕</button>
+  </div>
+
   <!-- Start Screen -->
   <div id="startOverlay" class="overlay">
     <div class="panel">
@@ -110,6 +120,7 @@
       <div class="stat"><span class="l">SCORE</span><span class="v gold" id="scoreText">0</span></div>
       <button id="autoBtn" class="stat toggle-on"><span class="l">AUTO AIM</span><span class="v green" id="autoText">ON</span></button>
       <button id="hudLobbyBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#fde047;"><span class="l">SHOP</span><span class="v gold">LOBBY</span></button>
+      <button id="muteBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#38bdf8;"><span class="l">MUSIK</span><span class="v green" id="muteText">ON</span></button>
     </div>
     <div id="teamHud"></div>
 

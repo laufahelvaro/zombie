@@ -18,14 +18,17 @@ html, body {
   position: fixed; inset: 0; z-index: 40;
   background: radial-gradient(circle, rgba(28, 16, 16, 0.45), rgba(8, 6, 8, 0.88));
   backdrop-filter: blur(6px);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: flex-start; justify-content: center;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 16px 0 36px; touch-action: pan-y;
 }
 .panel {
-  width: min(490px, 92vw);
+  width: min(490px, 92vw); margin: auto;
   background: rgba(18, 16, 22, 0.94);
   border: 2px solid rgba(248, 113, 113, 0.45);
-  border-radius: 22px; padding: 30px 26px; text-align: center;
+  border-radius: 22px; padding: 24px 22px; text-align: center;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+  touch-action: pan-y;
 }
 .badge {
   display: inline-block; font-size: 11px; font-weight: 900; letter-spacing: 1.5px;
@@ -100,6 +103,27 @@ kbd {
 @keyframes warnPulse {
   from { opacity: 0.65; transform: translateX(-50%) scale(0.96); }
   to   { opacity: 1;    transform: translateX(-50%) scale(1.04); }
+}
+
+/* Update Notification Banner */
+#updateBanner {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  width: min(460px, 92vw); z-index: 60;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  border: 2px solid #38bdf8; border-radius: 14px;
+  padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 18px rgba(56, 189, 248, 0.35);
+}
+.upd-text { flex: 1; font-size: 12px; color: #e2e8f0; text-align: left; }
+.upd-text strong { display: block; color: #67e8f9; font-size: 13px; margin-bottom: 2px; }
+.upd-btn {
+  border: none; border-radius: 9px; padding: 8px 11px;
+  background: #22c55e; color: #052e16; font-weight: 900; font-size: 11px;
+  cursor: pointer; white-space: nowrap;
+}
+.upd-x {
+  border: none; background: transparent; color: #94a3b8;
+  font-size: 15px; font-weight: 900; cursor: pointer; padding: 4px;
 }
 
 .bottom-bar {
@@ -204,7 +228,7 @@ kbd {
 }
 
 /* Pre-Game Lobby & Gear Shop */
-.lobby-panel { width: min(680px, 94vw); max-height: 88vh; overflow-y: auto; text-align: left; }
+.lobby-panel { width: min(680px, 94vw); text-align: left; }
 .lobby-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 .lobby-head h2 { font-size: 22px; font-weight: 900; margin: 0; }
 .lobby-wallet {
