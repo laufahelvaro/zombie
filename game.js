@@ -105,7 +105,8 @@ loginBtn.onclick = async () => {
   playerName = acc.name || u; loggedInUser = playerName;
   best.wave = Math.max(best.wave, acc.bestWave || 1);
   best.score = Math.max(best.score, acc.bestScore || 0);
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(best)); } catch {}
+  if (acc.profile) profile = { ...profile, ...acc.profile };
+  saveLocal();
   localStorage.setItem('deadline_nick', playerName);
   localStorage.setItem('deadline_account', playerName);
   document.getElementById('startWave').textContent = best.wave;
@@ -214,6 +215,7 @@ async function saveCloudProgress() {
     if (acc) {
       acc.bestWave = Math.max(best.wave, acc.bestWave || 1);
       acc.bestScore = Math.max(best.score, acc.bestScore || 0);
+      acc.profile = profile;
       await fbPut(`accounts/${acctKey(loggedInUser)}`, acc);
     }
   }
@@ -257,21 +259,35 @@ window.addEventListener('beforeunload', () => {
   if (roomCode) fbDelete(`rooms/${roomCode}/players/${MY_ID}`);
 });
 
-// ================= BEST SAVE =================
-const SAVE_KEY = 'deadline_fps_best_v1';
+// ================= BEST SAVE & PERSISTENT LOADOUT =================
+const SAVE_KEY = 'deadline_fps_best_v2';
 let best = { wave: 1, score: 0 };
+let profile = {
+  cash: 150,
+  owned: { 0: true, 1: false, 2: false, 3: false },
+  armorLv: 0,      // +25 Max HP per level (max 3)
+  startGren: 2,    // starting grenades per match (max 5)
+  startWeap: 0,
+};
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if (s) best = s;
+  if (s) {
+    best = s.best || best;
+    profile = { ...profile, ...(s.profile || {}) };
+  }
 } catch {}
+function saveLocal() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ best, profile })); } catch {}
+}
 document.getElementById('startWave').textContent = best.wave;
 document.getElementById('startScore').textContent = best.score;
 
 // ================= WEAPONS =================
 const WEAPONS = [
-  { id: 0, name: 'PISTOL',  cost: 0,   dmg: 32, rate: 0.24, mag: 12, reload: 1.0, pellets: 1, spread: 0.012, color: 0x94a3b8 },
+  { id: 0, name: 'PISTOL',  cost: 0,   dmg: 32, rate: 0.24,  mag: 12, reload: 1.0,  pellets: 1, spread: 0.012, color: 0x94a3b8 },
   { id: 1, name: 'SMG',     cost: 250, dmg: 22, rate: 0.085, mag: 30, reload: 1.25, pellets: 1, spread: 0.032, color: 0xfacc15 },
-  { id: 2, name: 'SHOTGUN', cost: 500, dmg: 26, rate: 0.62, mag: 8,  reload: 1.5, pellets: 6, spread: 0.085, color: 0xef4444 },
+  { id: 2, name: 'SHOTGUN', cost: 500, dmg: 26, rate: 0.62,  mag: 8,  reload: 1.5,  pellets: 6, spread: 0.085, color: 0xef4444 },
+  { id: 3, name: 'RIFLE',   cost: 950, dmg: 44, rate: 0.13,  mag: 28, reload: 1.3,  pellets: 1, spread: 0.016, color: 0x38bdf8 },
 ];
 
 // ================= THREE.JS SCENE =================
@@ -387,13 +403,13 @@ gunGroup.position.set(0.32, -0.28, -0.58);
 camera.add(gunGroup);
 
 // ================= GAME STATE =================
-let mode = 'menu'; // menu | playing | over
+let mode = 'menu'; // menu | lobby | playing | over
 let yaw = 0, pitch = 0;
 let px = 0, pz = 0;
-let hp = 100, cash = 0, score = 0, kills = 0, wave = 1;
+let maxHp = 100, hp = 100, cash = 0, score = 0, kills = 0, wave = 1;
 let waveLeft = 6, spawnCd = 0.6;
 let grenades = 2;
-let owned = { 0: true, 1: false, 2: false };
+let owned = { 0: true, 1: false, 2: false, 3: false };
 let wIdx = 0;
 let ammo = WEAPONS[0].mag;
 let reloading = 0;
@@ -481,13 +497,14 @@ function updateHUD() {
   document.getElementById('leftText').textContent = zombies.length + waveLeft;
   document.getElementById('cashText').textContent = '$' + cash;
   document.getElementById('scoreText').textContent = score;
-  document.getElementById('hpText').textContent = Math.max(0, Math.ceil(hp));
-  document.getElementById('hpFill').style.width = `${Math.max(0, hp)}%`;
+  document.getElementById('hpText').textContent = `${Math.max(0, Math.ceil(hp))}/${maxHp}`;
+  document.getElementById('hpFill').style.width = `${Math.max(0, (hp / maxHp) * 100)}%`;
   document.getElementById('ammoText').textContent = reloading > 0 ? 'RELOAD...' : `${ammo} / ${WEAPONS[wIdx].mag}`;
   document.getElementById('grenCount').textContent = grenades;
 
-  [0, 1, 2].forEach((i) => {
+  [0, 1, 2, 3].forEach((i) => {
     const b = document.getElementById('w' + (i + 1));
+    if (!b) return;
     b.classList.toggle('active', wIdx === i);
     b.textContent = owned[i] ? `[${i + 1}] ${WEAPONS[i].name}` : `[${i + 1}] ${WEAPONS[i].name} ($${WEAPONS[i].cost})`;
   });
@@ -593,23 +610,141 @@ function resetGame() {
   fx.forEach((f) => scene.remove(f.mesh));
   fx.length = 0;
   px = 0; pz = 0; yaw = 0; pitch = 0;
-  hp = 100; cash = 0; score = 0; kills = 0; wave = 1;
-  waveLeft = 6; spawnCd = 0.5; grenades = 2;
-  owned = { 0: true, 1: false, 2: false };
-  selectWeapon(0);
+  maxHp = 100 + (profile.armorLv || 0) * 25;
+  hp = maxHp;
+  cash = profile.cash || 0;
+  score = 0; kills = 0; wave = 1;
+  waveLeft = 6; spawnCd = 0.5;
+  grenades = profile.startGren || 2;
+  owned = { ...profile.owned };
+  selectWeapon(owned[profile.startWeap] ? profile.startWeap : 0);
   document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('lobbyOverlay').classList.add('hidden');
   document.getElementById('overOverlay').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
   mode = 'playing';
   updateHUD();
 }
 
+function openLobby() {
+  mode = 'lobby';
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('lobbyOverlay').classList.remove('hidden');
+  document.getElementById('lobbyTitle').textContent = `SELAMAT DATANG, ${playerName.toUpperCase()}`;
+  document.getElementById('lobbyCash').textContent = '$' + (profile.cash || 0);
+  document.getElementById('lobbyRoom').textContent = roomCode ? `ROOM: ${roomCode}` : 'Solo Mode';
+  renderLobbyShop();
+  if (roomCode) {
+    syncRoomState();
+    fbGet(`rooms/${roomCode}/players`).then((data) => {
+      const box = document.getElementById('lobbyMates');
+      if (!data) { box.classList.add('hidden'); return; }
+      const now = Date.now();
+      const names = Object.values(data).filter((p) => p && (now - (p.ts || 0)) < 15000).map((p) => `👥 ${safeName(p.name)}`);
+      if (names.length > 0) {
+        box.textContent = `Siap di Room ${roomCode}: ` + names.join('  •  ');
+        box.classList.remove('hidden');
+      }
+    });
+  } else {
+    document.getElementById('lobbyMates').classList.add('hidden');
+  }
+}
+
+function renderLobbyShop() {
+  const shop = document.getElementById('lobbyShop');
+  shop.innerHTML = '';
+  document.getElementById('lobbyCash').textContent = '$' + (profile.cash || 0);
+
+  // Weapons
+  WEAPONS.forEach((w) => {
+    const isOwned = !!profile.owned[w.id];
+    const isEq = profile.startWeap === w.id;
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (isOwned ? ' owned' : '');
+    card.innerHTML = `
+      <div>
+        <div class="shop-name">🔫 ${w.name}</div>
+        <div class="shop-desc">DMG ${w.dmg}${w.pellets > 1 ? '×' + w.pellets : ''} • Mag ${w.mag}</div>
+      </div>
+      <button class="shop-btn ${isEq ? 'dis' : isOwned ? 'eq' : ''}">${isEq ? 'DIPAKAI' : isOwned ? 'PAKAI' : '$' + w.cost}</button>
+    `;
+    card.querySelector('.shop-btn').onclick = () => {
+      initAudio();
+      if (isEq) return;
+      if (isOwned) {
+        profile.startWeap = w.id;
+      } else {
+        if (profile.cash < w.cost) { showPop('Cash kurang!', '#fb7185'); return; }
+        profile.cash -= w.cost;
+        profile.owned[w.id] = true;
+        profile.startWeap = w.id;
+        sfx(560, 0.2, 'triangle', 0.08, 920);
+      }
+      saveLocal(); saveCloudProgress(); renderLobbyShop();
+    };
+    shop.appendChild(card);
+  });
+
+  // Armor Vest Upgrade
+  const armorCost = 200 + profile.armorLv * 250;
+  const armorMax = profile.armorLv >= 3;
+  const ac = document.createElement('div');
+  ac.className = 'shop-card' + (armorMax ? ' owned' : '');
+  ac.innerHTML = `
+    <div>
+      <div class="shop-name">🛡 ARMOR VEST Lv.${profile.armorLv}/3</div>
+      <div class="shop-desc">Max HP: ${100 + profile.armorLv * 25} (+25 HP/lv)</div>
+    </div>
+    <button class="shop-btn ${armorMax ? 'dis' : ''}">${armorMax ? 'MAX' : '$' + armorCost}</button>
+  `;
+  ac.querySelector('.shop-btn').onclick = () => {
+    initAudio();
+    if (armorMax) return;
+    if (profile.cash < armorCost) { showPop('Cash kurang!', '#fb7185'); return; }
+    profile.cash -= armorCost;
+    profile.armorLv += 1;
+    sfx(520, 0.2, 'triangle', 0.08, 860);
+    saveLocal(); saveCloudProgress(); renderLobbyShop();
+  };
+  shop.appendChild(ac);
+
+  // Starting Grenades Upgrade
+  const gMax = profile.startGren >= 5;
+  const gCost = 120;
+  const gc = document.createElement('div');
+  gc.className = 'shop-card' + (gMax ? ' owned' : '');
+  gc.innerHTML = `
+    <div>
+      <div class="shop-name">💣 GRANAT AWAL (${profile.startGren}/5)</div>
+      <div class="shop-desc">Mulai tiap match lebih banyak granat</div>
+    </div>
+    <button class="shop-btn ${gMax ? 'dis' : ''}">${gMax ? 'MAX' : '$' + gCost}</button>
+  `;
+  gc.querySelector('.shop-btn').onclick = () => {
+    initAudio();
+    if (gMax) return;
+    if (profile.cash < gCost) { showPop('Cash kurang!', '#fb7185'); return; }
+    profile.cash -= gCost;
+    profile.startGren += 1;
+    sfx(480, 0.16, 'triangle', 0.08, 760);
+    saveLocal(); saveCloudProgress(); renderLobbyShop();
+  };
+  shop.appendChild(gc);
+}
+
 function die() {
   mode = 'over';
   if (document.pointerLockElement) document.exitPointerLock();
+  // Save earned cash & unlocked weapons back to permanent profile!
+  profile.cash = cash;
+  profile.owned = { ...owned };
   if (wave > best.wave) best.wave = wave;
   if (score > best.score) best.score = score;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(best)); } catch {}
+  saveLocal();
   saveCloudProgress();
   if (roomCode) fbDelete(`rooms/${roomCode}/players/${MY_ID}`);
   document.getElementById('endWave').textContent = wave;
@@ -643,14 +778,24 @@ document.getElementById('playBtn').onclick = () => {
   initAudio();
   playerName = safeName(nickInput.value);
   localStorage.setItem('deadline_nick', playerName);
-  resetGame();
+  openLobby();
 };
+document.getElementById('startMatchBtn').onclick = () => { initAudio(); resetGame(); };
+document.getElementById('lobbyBackBtn').onclick = () => {
+  mode = 'menu';
+  document.getElementById('lobbyOverlay').classList.add('hidden');
+  document.getElementById('startOverlay').classList.remove('hidden');
+};
+document.getElementById('toLobbyBtn').onclick = () => { initAudio(); openLobby(); };
 document.getElementById('retryBtn').onclick = () => { initAudio(); resetGame(); };
-[0, 1, 2].forEach((i) => { document.getElementById('w' + (i + 1)).onclick = () => { initAudio(); selectWeapon(i); }; });
+[0, 1, 2, 3].forEach((i) => {
+  const wb = document.getElementById('w' + (i + 1));
+  if (wb) wb.onclick = () => { initAudio(); selectWeapon(i); };
+});
 document.getElementById('buyHeal').onclick = () => {
   initAudio();
   if (cash < 150) { showPop('Uang kurang!', '#fb7185'); return; }
-  cash -= 150; hp = Math.min(100, hp + 50); grenades += 1;
+  cash -= 150; hp = Math.min(maxHp, hp + 50); grenades += 1;
   showPop('+50 HP & +1 💣', '#4ade80');
   updateHUD();
 };
@@ -662,6 +807,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit1') selectWeapon(0);
   if (e.code === 'Digit2') selectWeapon(1);
   if (e.code === 'Digit3') selectWeapon(2);
+  if (e.code === 'Digit4') selectWeapon(3);
   if (e.code === 'Space') firing = true;
 });
 window.addEventListener('keyup', (e) => {

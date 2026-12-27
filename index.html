@@ -54,8 +54,34 @@
       </div>
 
       <div class="start-actions">
-        <button id="playBtn" class="btn-start">MULAI SURVIVE</button>
+        <button id="playBtn" class="btn-start">MASUK LOBBY</button>
         <button id="lbBtn" class="btn-lb">🏆 TOP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pre-Game Lobby & Gear Shop -->
+  <div id="lobbyOverlay" class="overlay hidden">
+    <div class="panel lobby-panel">
+      <div class="lobby-head">
+        <div>
+          <div class="badge">LOBBY PERSIAPAN</div>
+          <h2 id="lobbyTitle">SELAMAT DATANG</h2>
+        </div>
+        <div class="lobby-wallet">
+          <div class="w-cash" id="lobbyCash">$0</div>
+          <div class="w-sub" id="lobbyRoom">Solo Mode</div>
+        </div>
+      </div>
+
+      <div id="lobbyMates" class="lobby-mates hidden"></div>
+
+      <div class="shop-section-title">🛒 TOKO PERLENGKAPAN (Permanen di Akun)</div>
+      <div id="lobbyShop" class="shop-grid"></div>
+
+      <div class="start-actions" style="margin-top:14px;">
+        <button id="startMatchBtn" class="btn-start">▶ MULAI SURVIVE</button>
+        <button id="lobbyBackBtn" class="btn-lb">KEMBALI</button>
       </div>
     </div>
   </div>
@@ -99,6 +125,7 @@
         <button class="w-btn active" id="w1">[1] PISTOL</button>
         <button class="w-btn" id="w2">[2] SMG ($250)</button>
         <button class="w-btn" id="w3">[3] SHOTGUN ($500)</button>
+        <button class="w-btn" id="w4">[4] RIFLE ($950)</button>
         <button class="w-btn heal" id="buyHeal">MEDKIT ($150)</button>
       </div>
       <div class="ammo-box">
@@ -129,7 +156,10 @@
         <div>Best Wave: <strong id="endBestWave">1</strong></div>
         <div>Best Score: <strong id="endBestScore">0</strong></div>
       </div>
-      <button id="retryBtn" class="btn-start">MAIN LAGI</button>
+      <div class="start-actions">
+        <button id="retryBtn" class="btn-start">MAIN LAGI</button>
+        <button id="toLobbyBtn" class="btn-lb">🛒 LOBBY</button>
+      </div>
     </div>
   </div>
 
