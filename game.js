@@ -783,10 +783,21 @@ document.getElementById('playBtn').onclick = () => {
 document.getElementById('startMatchBtn').onclick = () => { initAudio(); resetGame(); };
 document.getElementById('lobbyBackBtn').onclick = () => {
   mode = 'menu';
+  if (roomCode) fbDelete(`rooms/${roomCode}/players/${MY_ID}`);
   document.getElementById('lobbyOverlay').classList.add('hidden');
   document.getElementById('startOverlay').classList.remove('hidden');
 };
 document.getElementById('toLobbyBtn').onclick = () => { initAudio(); openLobby(); };
+document.getElementById('hudLobbyBtn').onclick = () => {
+  initAudio();
+  profile.cash = cash;
+  profile.owned = { ...owned };
+  if (wave > best.wave) best.wave = wave;
+  if (score > best.score) best.score = score;
+  saveLocal();
+  saveCloudProgress();
+  openLobby();
+};
 document.getElementById('retryBtn').onclick = () => { initAudio(); resetGame(); };
 [0, 1, 2, 3].forEach((i) => {
   const wb = document.getElementById('w' + (i + 1));
