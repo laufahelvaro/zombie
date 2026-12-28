@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '1.4.6';
+const GAME_VERSION = '1.4.7';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -1264,7 +1264,9 @@ document.getElementById('retryBtn').onclick = () => { initAudio(); resetGame(); 
 // ================= ADMIN PANEL (ONLY FOR ACCOUNT: soru2) =================
 let doubleCashEvent = false;
 let doubleCashEndsAt = 0;
-let lastAnnounceTs = 0;
+let lastAnnounceTs = Number(localStorage.getItem('dl_last_ann') || 0);
+let lastGiftTs = Number(localStorage.getItem('dl_last_gift') || 0);
+let lastBossTs = Number(localStorage.getItem('dl_last_boss') || 0);
 const adminOverlay = document.getElementById('adminOverlay');
 
 function updateEventBadge() {
@@ -1325,13 +1327,21 @@ document.getElementById('admAll').onclick = () => {
   saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
   showPop('👑 All Weapons + Max Armor!', '#4ade80');
 };
-document.getElementById('admBoss').onclick = () => {
+document.getElementById('admGiftAll').onclick = async () => {
+  if (!isAdmin()) return;
+  const ts = Date.now();
+  await fbPut('rooms/__global__/globalGift', { amount: 1000, ts });
+  showPop('🎁 Gift +$1,000 dikirim ke SEMUA pemain!', '#4ade80');
+  pollGlobalEvents();
+};
+document.getElementById('admBoss').onclick = async () => {
   if (!isAdmin()) return;
   adminOverlay.classList.add('hidden');
+  await fbPut('rooms/__global__/globalBoss', { ts: Date.now() });
   if (mode !== 'playing') resetGame();
   spawnZombie('boss');
   updateHUD();
-  showPop('👑 ADMIN SPAWN BOSS!', '#f87171');
+  showPop('👑 BOSS di-spawn untuk SEMUA pemain!', '#f87171');
 };
 document.getElementById('admWave').onclick = () => {
   if (!isAdmin() || mode !== 'playing') { showPop('Masuk match dulu!', '#fb7185'); return; }
@@ -1363,24 +1373,55 @@ document.getElementById('admResetLb').onclick = async () => {
   showPop('✓ Leaderboard di-reset!', '#fca5a5');
 };
 
-// Poll global announcements & 2x Cash event every 4s (stored under rooms/__global__ so existing Rules allow it!)
+// Poll global announcements, 2x Cash event, Global Gift Cash & Global Boss Spawn every 3.5s!
 async function pollGlobalEvents() {
-  const ev = await fbGet('rooms/__global__/serverEvent');
+  const globalData = await fbGet('rooms/__global__');
+  if (!globalData) return;
+
+  // 1. 2x Cash Event
+  const ev = globalData.serverEvent;
   if (ev) {
     doubleCashEndsAt = (ev.doubleCash && ev.endsAt) ? ev.endsAt : 0;
     updateEventBadge();
   }
-  const ann = await fbGet('rooms/__global__/announcement');
-  if (ann && ann.text && ann.ts && ann.ts !== lastAnnounceTs && (Date.now() - ann.ts) < 60000) {
+
+  // 2. Global Announcement (always visible above every screen/modal!)
+  const ann = globalData.announcement;
+  if (ann && ann.text && ann.ts && ann.ts !== lastAnnounceTs && (Date.now() - ann.ts) < 180000) {
     lastAnnounceTs = ann.ts;
+    try { localStorage.setItem('dl_last_ann', String(ann.ts)); } catch {}
     document.getElementById('announceText').textContent = ann.text;
     const ab = document.getElementById('announceBanner');
     ab.classList.remove('hidden');
-    setTimeout(() => ab.classList.add('hidden'), 7500);
+    setTimeout(() => ab.classList.add('hidden'), 8000);
+  }
+
+  // 3. Global Gift Cash (+$1,000 to EVERY online player!)
+  const gift = globalData.globalGift;
+  if (gift && gift.amount && gift.ts && gift.ts > lastGiftTs && (Date.now() - gift.ts) < 180000) {
+    lastGiftTs = gift.ts;
+    try { localStorage.setItem('dl_last_gift', String(gift.ts)); } catch {}
+    profile.cash = (Number(profile.cash) || 0) + gift.amount;
+    cash = (Number(cash) || 0) + gift.amount;
+    saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
+    showPop(`🎁 GIFT ADMIN: +$${gift.amount}!`, '#4ade80');
+    sfx(620, 0.2, 'triangle', 0.09, 1020);
+  }
+
+  // 4. Global Boss Spawn (spawns Boss in every active match!)
+  const bossEv = globalData.globalBoss;
+  if (bossEv && bossEv.ts && bossEv.ts > lastBossTs && (Date.now() - bossEv.ts) < 60000) {
+    lastBossTs = bossEv.ts;
+    try { localStorage.setItem('dl_last_boss', String(bossEv.ts)); } catch {}
+    if (mode === 'playing' && !isAdmin()) {
+      spawnZombie('boss');
+      updateHUD();
+      showPop('⚠ ADMIN SPAWN BOSS!', '#f87171');
+    }
   }
 }
 pollGlobalEvents();
-setInterval(pollGlobalEvents, 4000);
+setInterval(pollGlobalEvents, 3500);
 [0, 1, 2, 3, 4, 5].forEach((i) => {
   const wb = document.getElementById('w' + (i + 1));
   if (wb) wb.onclick = () => { initAudio(); selectWeapon(i); };
