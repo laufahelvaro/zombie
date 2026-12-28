@@ -91,11 +91,29 @@
 
       <div id="lobbyMates" class="lobby-mates hidden"></div>
 
+      <!-- Pilih Map / Arena -->
+      <div class="shop-section-title">🗺 PILIH MAP / ARENA</div>
+      <div class="map-row">
+        <button class="map-btn active" id="mapNatal" data-map="natal">🎄 NATAL</button>
+        <button class="map-btn" id="mapKota" data-map="kota">🏙 KOTA</button>
+        <button class="map-btn" id="mapGurun" data-map="gurun">🏜 GURUN</button>
+        <button class="map-btn" id="mapHutan" data-map="hutan">🌲 HUTAN</button>
+      </div>
+
+      <!-- Redeem Code -->
+      <div class="shop-section-title">🎁 REDEEM CODE</div>
+      <div class="room-row" style="margin-bottom:4px;">
+        <input id="codeInput" type="text" maxlength="20" placeholder="Masukkan kode (mis. DEADLINE130)" style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid rgba(255,255,255,0.22);border-radius:9px;padding:7px 10px;color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;outline:none;" />
+        <button id="redeemBtn" class="mini-btn green-b">KLAIM</button>
+      </div>
+      <div id="codeStatus" class="room-status" style="margin-bottom:6px;">Coba kode: NATAL2026 • DEADLINE130 • BOSSUPDATE</div>
+
       <div class="shop-section-title">🛒 TOKO PERLENGKAPAN (Permanen di Akun)</div>
       <div id="lobbyShop" class="shop-grid"></div>
 
       <div class="start-actions" style="margin-top:14px;">
         <button id="startMatchBtn" class="btn-start">▶ MULAI SURVIVE</button>
+        <button id="lobbyHudBtn" class="btn-lb">⚙ HUD</button>
         <button id="lobbyBackBtn" class="btn-lb">KEMBALI</button>
       </div>
     </div>
@@ -121,8 +139,16 @@
       <button id="autoBtn" class="stat toggle-on"><span class="l">AUTO AIM</span><span class="v green" id="autoText">ON</span></button>
       <button id="hudLobbyBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#fde047;"><span class="l">SHOP</span><span class="v gold">LOBBY</span></button>
       <button id="muteBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#38bdf8;"><span class="l">MUSIK</span><span class="v green" id="muteText">ON</span></button>
+      <button id="hudEditBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#a78bfa;"><span class="l">ATUR</span><span class="v" style="color:#c4b5fd;">⚙ HUD</span></button>
     </div>
     <div id="teamHud"></div>
+
+    <!-- Boss HP Bar -->
+    <div id="bossBarWrap" class="hidden">
+      <div class="boss-name" id="bossName">⚠ MUTANT BOSS • WAVE 3</div>
+      <div class="boss-track"><div id="bossFill"></div></div>
+    </div>
+    <div id="puBanner" class="hidden"></div>
 
     <!-- Crosshair & Hit Marker -->
     <div id="crosshair">
@@ -144,6 +170,8 @@
         <button class="w-btn" id="w2">[2] SMG ($250)</button>
         <button class="w-btn" id="w3">[3] SHOTGUN ($500)</button>
         <button class="w-btn" id="w4">[4] RIFLE ($950)</button>
+        <button class="w-btn" id="w5">[5] SNIPER ($1600)</button>
+        <button class="w-btn" id="w6">[6] MINIGUN ($2800)</button>
         <button class="w-btn heal" id="buyHeal">MEDKIT ($150)</button>
       </div>
       <div class="ammo-box">
@@ -152,13 +180,22 @@
       </div>
     </div>
 
-    <!-- Mobile / Touch Controls -->
+    <!-- Mobile / Touch Controls (draggable & resizable via HUD Editor!) -->
     <div id="mobileUI" class="hidden">
-      <div id="joyBase"><div id="joyKnob"></div></div>
-      <div class="m-btns">
-        <button id="mFire" class="m-btn fire">FIRE</button>
-        <button id="mReload" class="m-btn reload">R</button>
-        <button id="mGren" class="m-btn gren">💣</button>
+      <div id="joyBase" class="hud-ctrl" data-ctrl="joy"><div id="joyKnob"></div></div>
+      <button id="mFire" class="m-btn fire hud-ctrl" data-ctrl="fire">FIRE</button>
+      <button id="mReload" class="m-btn reload hud-ctrl" data-ctrl="reload">R</button>
+      <button id="mGren" class="m-btn gren hud-ctrl" data-ctrl="gren">💣</button>
+    </div>
+
+    <!-- Custom HUD Layout Editor Bar -->
+    <div id="hudEditorBar" class="hidden">
+      <div class="ed-title">⚙ GESER TOMBOL &amp; ATUR UKURAN (<span id="edSelected">Analog</span>)</div>
+      <div class="ed-row">
+        <label>Ukuran <input id="edScale" type="range" min="0.55" max="1.9" step="0.05" value="1" /></label>
+        <span id="edScaleVal">100%</span>
+        <button id="edReset" class="mini-btn gray-b">RESET</button>
+        <button id="edSave" class="mini-btn green-b">SIMPAN</button>
       </div>
     </div>
   </div>

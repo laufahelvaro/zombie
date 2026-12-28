@@ -149,27 +149,47 @@ kbd {
 #ammoText { font-size: 24px; font-weight: 900; color: #fef08a; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
 #grenText { font-size: 12px; font-weight: 800; color: #cbd5e1; }
 
-/* Mobile controls */
+/* Mobile controls (individually positioned for Custom HUD Editor!) */
 #mobileUI { position: fixed; inset: 0; pointer-events: none; z-index: 26; }
 #joyBase {
-  position: fixed; left: 22px; bottom: 86px; width: 108px; height: 108px;
+  position: fixed; left: 26px; bottom: 92px; width: 112px; height: 112px;
   border-radius: 50%; background: rgba(15, 15, 22, 0.45);
   border: 2.5px solid rgba(255, 255, 255, 0.45); pointer-events: auto; touch-action: none;
+  transform-origin: center center;
 }
 #joyKnob {
   position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
   transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle, #f87171, #b91c1c);
 }
-.m-btns { position: fixed; right: 20px; bottom: 88px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
 .m-btn {
-  width: 68px; height: 68px; border-radius: 50%;
+  position: fixed; border-radius: 50%;
   border: 2.5px solid rgba(255,255,255,0.45); color: #fff; font-weight: 900; font-size: 13px;
-  touch-action: none; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  touch-action: none; pointer-events: auto; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  transform-origin: center center;
 }
-.m-btn.fire { background: linear-gradient(135deg, #ef4444, #991b1b); width: 78px; height: 78px; font-size: 14px; }
-.m-btn.reload { background: linear-gradient(135deg, #38bdf8, #0369a1); }
-.m-btn.gren { background: linear-gradient(135deg, #facc15, #b45309); }
+.m-btn.fire   { right: 24px; bottom: 96px; background: linear-gradient(135deg, #ef4444, #991b1b); width: 82px; height: 82px; font-size: 14px; }
+.m-btn.reload { right: 118px; bottom: 108px; background: linear-gradient(135deg, #38bdf8, #0369a1); width: 64px; height: 64px; }
+.m-btn.gren   { right: 34px; bottom: 192px; background: linear-gradient(135deg, #facc15, #b45309); width: 64px; height: 64px; }
+
+/* HUD Editor Visuals */
+body.editing-hud #mobileUI { z-index: 55; }
+body.editing-hud .hud-ctrl {
+  outline: 3px dashed #fde047; outline-offset: 4px; cursor: move;
+}
+body.editing-hud .hud-ctrl.selected {
+  outline: 3px solid #4ade80; box-shadow: 0 0 22px rgba(74, 222, 128, 0.75);
+}
+#hudEditorBar {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  width: min(470px, 94vw); z-index: 65;
+  background: rgba(12, 18, 32, 0.96); border: 2px solid #a78bfa;
+  border-radius: 14px; padding: 10px 14px; text-align: center;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+}
+.ed-title { font-size: 11.5px; font-weight: 900; color: #c4b5fd; margin-bottom: 8px; }
+.ed-row { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 12px; font-weight: 800; flex-wrap: wrap; }
+.ed-row input[type="range"] { width: 130px; accent-color: #4ade80; }
 
 .sum {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
@@ -297,3 +317,25 @@ kbd {
   .shop-desc { font-size: 10px; }
   .shop-btn { padding: 5px 8px; font-size: 10.5px; }
 }
+
+/* v1.3.0: Boss Bar, Map Selector & Power-Up Banner */
+#bossBarWrap {
+  position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+  width: min(440px, 84vw); z-index: 20; pointer-events: none; text-align: center;
+}
+.boss-name { font-size: 12.5px; font-weight: 900; color: #fca5a5; letter-spacing: 0.8px; margin-bottom: 3px; text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
+.boss-track { height: 13px; background: rgba(15, 15, 22, 0.88); border: 2px solid #ef4444; border-radius: 999px; overflow: hidden; }
+#bossFill { width: 100%; height: 100%; background: linear-gradient(90deg, #dc2626, #f59e0b); transition: width 0.08s linear; }
+#puBanner {
+  position: fixed; top: 108px; left: 50%; transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.9); border: 2px solid #fde047; color: #fef08a;
+  font-size: 12px; font-weight: 900; padding: 5px 14px; border-radius: 999px;
+  pointer-events: none; z-index: 20;
+}
+.map-row { display: flex; gap: 7px; margin-bottom: 8px; }
+.map-btn {
+  flex: 1; border: 2px solid rgba(255,255,255,0.2); border-radius: 10px;
+  padding: 8px 6px; font-size: 12px; font-weight: 900; color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.72); cursor: pointer;
+}
+.map-btn.active { border-color: #38bdf8; background: rgba(2, 132, 199, 0.45); color: #fff; }
