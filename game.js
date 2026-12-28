@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '1.4.0';
+const GAME_VERSION = '1.4.3';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -152,10 +152,15 @@ function acctKey(name) {
   return safeName(name).toLowerCase().replace(/\s+/g, '_');
 }
 
+function isAdmin() {
+  return acctKey(loggedInUser || '') === 'soru2';
+}
+
 function updateAuthUI() {
   if (loggedInUser) {
-    authStatus.textContent = `✓ Akun aktif: ${playerName} (Cloud Save ON)`;
-    authStatus.style.color = '#4ade80';
+    const adm = isAdmin();
+    authStatus.textContent = adm ? `👑 OWNER/ADMIN aktif: ${playerName}` : `✓ Akun aktif: ${playerName} (Cloud Save ON)`;
+    authStatus.style.color = adm ? '#fde047' : '#4ade80';
     nickInput.disabled = true; passInput.disabled = true;
     loginBtn.classList.add('hidden'); regBtn.classList.add('hidden');
     logoutBtn.classList.remove('hidden');
@@ -166,6 +171,10 @@ function updateAuthUI() {
     loginBtn.classList.remove('hidden'); regBtn.classList.remove('hidden');
     logoutBtn.classList.add('hidden');
   }
+  const la = document.getElementById('lobbyAdminBtn');
+  const ha = document.getElementById('hudAdminBtn');
+  if (la) la.classList.toggle('hidden', !isAdmin());
+  if (ha) ha.classList.toggle('hidden', !isAdmin());
 }
 updateAuthUI();
 
@@ -423,7 +432,12 @@ const MAPS = {
 };
 const wallMeshes = [];
 const christmasDecor = new THREE.Group();
+const kotaDecor = new THREE.Group();
+const gurunDecor = new THREE.Group();
+const hutanDecor = new THREE.Group();
 let snowPoints = null;
+let fireflyPoints = null;
+let roadLines = null;
 function applyMap(mapId) {
   const m = MAPS[mapId] || MAPS.natal;
   profile.mapId = MAPS[mapId] ? mapId : 'natal';
@@ -433,7 +447,12 @@ function applyMap(mapId) {
   ground.material.color.setHex(m.ground);
   wallMeshes.forEach((w) => w.material.color.setHex(m.wall));
   christmasDecor.visible = (profile.mapId === 'natal');
+  kotaDecor.visible = (profile.mapId === 'kota');
+  gurunDecor.visible = (profile.mapId === 'gurun');
+  hutanDecor.visible = (profile.mapId === 'hutan');
   if (snowPoints) snowPoints.visible = (profile.mapId === 'natal');
+  if (fireflyPoints) fireflyPoints.visible = (profile.mapId === 'hutan');
+  if (roadLines) roadLines.visible = (profile.mapId === 'kota');
   document.querySelectorAll('.map-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.map === profile.mapId);
   });
@@ -477,12 +496,14 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
+roadLines = new THREE.Group();
 for (let z = -26; z <= 26; z += 8) {
   const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 3.8), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45 }));
   dash.rotation.x = -Math.PI / 2;
   dash.position.set(0, 0.02, z);
-  scene.add(dash);
+  roadLines.add(dash);
 }
+scene.add(roadLines);
 
 // Perimeter ruined walls & skyline
 for (let i = 0; i < 4; i++) {
@@ -560,9 +581,8 @@ scene.add(christmasDecor);
   scene.add(snowPoints);
 }
 
-applyMap(profile.mapId || 'natal');
-
-// City buildings backdrop
+// === UNIQUE 3D SCENERY PER MAP ===
+// 1. KOTA: Ruined skyline, wooden barricades, streetlamps & burning oil barrels!
 for (let i = 0; i < 18; i++) {
   const a = (i / 18) * Math.PI * 2;
   const h = 16 + Math.random() * 28;
@@ -571,29 +591,88 @@ for (let i = 0; i < 18; i++) {
     new THREE.MeshStandardMaterial({ color: 0x18151d, roughness: 0.9 })
   );
   b.position.set(Math.cos(a) * 58, h / 2, Math.sin(a) * 58);
-  scene.add(b);
+  kotaDecor.add(b);
 }
-
-// Cover barricades & eerie streetlamps
-const coverPositions = [[-12, -10], [12, -10], [-12, 10], [12, 10], [0, -18], [0, 18]];
-coverPositions.forEach(([x, z]) => {
-  const crate = new THREE.Mesh(
-    new THREE.BoxGeometry(4.2, 1.8, 1.4),
-    new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.9 })
-  );
-  crate.position.set(x, 0.9, z);
-  crate.castShadow = true; crate.receiveShadow = true;
-  scene.add(crate);
+[[-12, -10], [12, -10], [-12, 10], [12, 10], [0, -18], [0, 18]].forEach(([x, z]) => {
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.9 }));
+  crate.position.set(x, 0.9, z); crate.castShadow = true; crate.receiveShadow = true;
+  kotaDecor.add(crate);
 });
-
 [[-22, -22], [22, -22], [-22, 22], [22, 22]].forEach(([x, z]) => {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 9, 6), new THREE.MeshStandardMaterial({ color: 0x2a2d34 }));
-  pole.position.set(x, 4.5, z); scene.add(pole);
+  pole.position.set(x, 4.5, z); kotaDecor.add(pole);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
-  bulb.position.set(x, 9.2, z); scene.add(bulb);
-  const pl = new THREE.PointLight(0xffb703, 18, 22);
-  pl.position.set(x, 8.6, z); scene.add(pl);
+  bulb.position.set(x, 9.2, z); kotaDecor.add(bulb);
 });
+// Burning oil barrels in Kota
+[[-8, -22], [16, -4], [-16, 6]].forEach(([x, z]) => {
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.5, 10), new THREE.MeshStandardMaterial({ color: 0x991b1b, metalness: 0.6 }));
+  drum.position.set(x, 0.75, z); kotaDecor.add(drum);
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.2, 7), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+  fire.position.set(x, 1.9, z); kotaDecor.add(fire);
+});
+scene.add(kotaDecor);
+
+// 2. GURUN: Giant Cacti, Sandstone Ruin Pillars, Pyramids & Sand Dunes!
+const cactusMat = new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.85, flatShading: true });
+[[-15, -14], [15, -12], [-20, 8], [20, 12], [-8, -24], [12, 22], [24, -20], [-25, -4]].forEach(([x, z]) => {
+  const c = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 3.6, 6, 8), cactusMat);
+  trunk.position.y = 2.2; c.add(trunk);
+  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.4, 5, 7), cactusMat);
+  arm.position.set(0.75, 2.8, 0); arm.rotation.z = -0.6; c.add(arm);
+  c.position.set(x, 0, z); gurunDecor.add(c);
+});
+// Distant pyramids
+[[-50, -52, 24], [52, -46, 20], [0, -64, 28]].forEach(([x, z, sz]) => {
+  const pyr = new THREE.Mesh(new THREE.ConeGeometry(sz, sz * 0.9, 4), new THREE.MeshStandardMaterial({ color: 0xc2955d, roughness: 0.95, flatShading: true }));
+  pyr.position.set(x, sz * 0.45, z); gurunDecor.add(pyr);
+});
+// Sandstone ruins & dunes
+[[-12, 2], [11, -20], [-22, -22], [22, 20]].forEach(([x, z]) => {
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), new THREE.MeshStandardMaterial({ color: 0xa16207, flatShading: true }));
+  rock.position.set(x, 0.9, z); rock.scale.set(1.4, 0.8, 1.1); gurunDecor.add(rock);
+});
+scene.add(gurunDecor);
+
+// 3. HUTAN: Dense Dark Pine Trees, Mossy Boulders & Glowing Fireflies!
+const barkMat = new THREE.MeshStandardMaterial({ color: 0x4a321f, roughness: 0.95 });
+const pineDark = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.9, flatShading: true });
+for (let i = 0; i < 18; i++) {
+  const a = (i / 18) * Math.PI * 2 + 0.15;
+  const rad = 18 + (i % 3) * 6;
+  const tr = new THREE.Group();
+  const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 4.5, 7), barkMat);
+  tk.position.y = 2.25; tr.add(tk);
+  [0, 1, 2].forEach((k) => {
+    const cn = new THREE.Mesh(new THREE.ConeGeometry(2.8 - k * 0.55, 3.2, 8), pineDark);
+    cn.position.y = 4.6 + k * 2.0; tr.add(cn);
+  });
+  tr.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad);
+  hutanDecor.add(tr);
+}
+[[-10, -8], [11, 9], [-14, 14], [14, -14]].forEach(([x, z]) => {
+  const mRock = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 0), new THREE.MeshStandardMaterial({ color: 0x365314, flatShading: true }));
+  mRock.position.set(x, 0.8, z); mRock.scale.y = 0.65; hutanDecor.add(mRock);
+});
+scene.add(hutanDecor);
+
+// Floating glowing fireflies for Hutan
+{
+  const fCount = 120;
+  const fp = new Float32Array(fCount * 3);
+  for (let i = 0; i < fCount; i++) {
+    fp[i * 3] = (Math.random() - 0.5) * ARENA * 1.9;
+    fp[i * 3 + 1] = 1 + Math.random() * 10;
+    fp[i * 3 + 2] = (Math.random() - 0.5) * ARENA * 1.9;
+  }
+  const fGeo = new THREE.BufferGeometry();
+  fGeo.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+  fireflyPoints = new THREE.Points(fGeo, new THREE.PointsMaterial({ color: 0xbef264, size: 0.36, transparent: true, opacity: 0.85 }));
+  scene.add(fireflyPoints);
+}
+
+applyMap(profile.mapId || 'natal');
 
 // ================= DETAILED NON-BOXY FIRST-PERSON 3D WEAPONS =================
 const gunGroup = new THREE.Group();
@@ -921,7 +1000,8 @@ function damageZombie(z, idx, dmg, isHead) {
   }
   if (z.hp <= 0) {
     spawnSpark(z.mesh.position.clone().setY(1.8), z.type === 'boss' ? 0xfacc15 : 0x84cc16, z.type === 'boss' ? 30 : 14);
-    cash += z.reward;
+    const mult = doubleCashEvent ? 2 : 1;
+    cash += z.reward * mult;
     score += z.reward * (isHead ? 2 : 1);
     kills += 1;
     if (z.type === 'boss') {
@@ -1242,6 +1322,84 @@ document.getElementById('hudLobbyBtn').onclick = () => {
   openLobby();
 };
 document.getElementById('retryBtn').onclick = () => { initAudio(); resetGame(); };
+
+// ================= ADMIN PANEL (ONLY FOR ACCOUNT: soru2) =================
+let doubleCashEvent = false;
+let lastAnnounceTs = 0;
+const adminOverlay = document.getElementById('adminOverlay');
+
+function openAdmin() {
+  if (!isAdmin()) return;
+  adminOverlay.classList.remove('hidden');
+}
+document.getElementById('lobbyAdminBtn').onclick = () => { initAudio(); openAdmin(); };
+document.getElementById('hudAdminBtn').onclick = () => { initAudio(); openAdmin(); };
+document.getElementById('admClose').onclick = () => adminOverlay.classList.add('hidden');
+
+document.getElementById('admCash').onclick = () => {
+  if (!isAdmin()) return;
+  profile.cash += 10000; cash += 10000;
+  saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
+  showPop('👑 +$10,000 Cash!', '#fde047');
+};
+document.getElementById('admAll').onclick = () => {
+  if (!isAdmin()) return;
+  [0, 1, 2, 3, 4, 5].forEach((i) => { profile.owned[i] = true; owned[i] = true; });
+  profile.armorLv = 3; profile.startGren = 5; grenades = 5; maxHp = 175; hp = maxHp;
+  saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
+  showPop('👑 All Weapons + Max Armor!', '#4ade80');
+};
+document.getElementById('admBoss').onclick = () => {
+  if (!isAdmin() || mode !== 'playing') { showPop('Masuk match dulu!', '#fb7185'); return; }
+  spawnZombie('boss');
+  adminOverlay.classList.add('hidden');
+  showPop('👑 ADMIN SPAWN BOSS!', '#f87171');
+};
+document.getElementById('admWave').onclick = () => {
+  if (!isAdmin() || mode !== 'playing') { showPop('Masuk match dulu!', '#fb7185'); return; }
+  wave += 1; waveLeft = 6 + wave * 3; updateHUD();
+  showPop(`👑 Skip ke Wave ${wave}!`, '#c4b5fd');
+};
+document.getElementById('admHeal').onclick = () => {
+  if (!isAdmin()) return;
+  hp = maxHp; updateHUD(); showPop('👑 HP FULL!', '#4ade80');
+};
+document.getElementById('admEvent').onclick = async () => {
+  if (!isAdmin()) return;
+  doubleCashEvent = !doubleCashEvent;
+  await fbPut('serverEvent', { doubleCash: doubleCashEvent, ts: Date.now() });
+  showPop(doubleCashEvent ? '🔥 EVENT 2X CASH AKTIF!' : 'Event 2x Cash dimatikan', '#fde047');
+};
+document.getElementById('admSendMsg').onclick = async () => {
+  if (!isAdmin()) return;
+  const txt = document.getElementById('admMsgInput').value.trim();
+  if (!txt) return;
+  await fbPut('announcement', { text: txt, ts: Date.now() });
+  document.getElementById('admMsgInput').value = '';
+  showPop('✓ Pengumuman terkirim!', '#4ade80');
+};
+document.getElementById('admResetLb').onclick = async () => {
+  if (!isAdmin()) return;
+  if (!confirm('Yakin reset SEMUA skor di Leaderboard?')) return;
+  await fbDelete('leaderboard');
+  showPop('✓ Leaderboard di-reset!', '#fca5a5');
+};
+
+// Poll global announcements & 2x Cash event every 8s
+async function pollGlobalEvents() {
+  const ev = await fbGet('serverEvent');
+  if (ev && typeof ev.doubleCash === 'boolean') doubleCashEvent = ev.doubleCash;
+  const ann = await fbGet('announcement');
+  if (ann && ann.text && ann.ts && ann.ts !== lastAnnounceTs && (Date.now() - ann.ts) < 35000) {
+    lastAnnounceTs = ann.ts;
+    document.getElementById('announceText').textContent = ann.text;
+    const ab = document.getElementById('announceBanner');
+    ab.classList.remove('hidden');
+    setTimeout(() => ab.classList.add('hidden'), 6500);
+  }
+}
+pollGlobalEvents();
+setInterval(pollGlobalEvents, 8000);
 [0, 1, 2, 3, 4, 5].forEach((i) => {
   const wb = document.getElementById('w' + (i + 1));
   if (wb) wb.onclick = () => { initAudio(); selectWeapon(i); };
@@ -1652,6 +1810,11 @@ function animate() {
     }
     snowPoints.geometry.attributes.position.needsUpdate = true;
     snowPoints.rotation.y += dt * 0.04;
+  }
+
+  if (fireflyPoints && fireflyPoints.visible) {
+    fireflyPoints.rotation.y += dt * 0.08;
+    fireflyPoints.position.y = Math.sin(t * 1.4) * 0.45;
   }
 
   // Update FPS camera & viewmodel gun bob + recoil
