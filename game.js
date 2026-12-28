@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '1.4.3';
+const GAME_VERSION = '1.4.6';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -1062,69 +1062,7 @@ function resetGame() {
   powerups.length = 0;
   activeBoss = null; rapidTimer = 0; shieldTimer = 0;
   document.getElementById('bossBarWrap').classList.add('hidden');
-  // ================= CHRISTMAS DECORATIONS & FALLING SNOW =================
-function buildChristmasTree(x, z, sc = 1) {
-  const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
-  trunk.position.y = 1.1; tree.add(trunk);
-  const pineMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85, flatShading: true });
-  [0, 1, 2, 3].forEach((i) => {
-    const tier = new THREE.Mesh(new THREE.ConeGeometry(2.9 - i * 0.55, 2.6, 9), pineMat);
-    tier.position.y = 2.8 + i * 1.65; tier.castShadow = true; tree.add(tier);
-  });
-  // Glowing golden star topper
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-  star.position.y = 9.3; tree.add(star);
-  // Colorful glowing ornaments
-  const ornColors = [0xef4444, 0xfacc15, 0x38bdf8, 0xf472b6, 0x4ade80];
-  for (let i = 0; i < 14; i++) {
-    const tierIdx = i % 3;
-    const ang = (i / 14) * Math.PI * 2 * 2.5;
-    const rad = (2.3 - tierIdx * 0.52);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshBasicMaterial({ color: ornColors[i % ornColors.length] }));
-    orb.position.set(Math.cos(ang) * rad, 2.5 + tierIdx * 1.65, Math.sin(ang) * rad);
-    tree.add(orb);
-  }
-  // Gift boxes beneath tree
-  [[1.8, 0.8, 0xdc2626], [-1.7, 1.0, 0x2563eb], [0.5, -1.9, 0x16a34a]].forEach(([gx, gz, col]) => {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.1), new THREE.MeshStandardMaterial({ color: col }));
-    box.position.set(gx, 0.45, gz); tree.add(box);
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.2, 0.25), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-    rib.position.set(gx, 0.92, gz); tree.add(rib);
-  });
-  tree.position.set(x, 0, z); tree.scale.setScalar(sc);
-  christmasDecor.add(tree);
-}
-buildChristmasTree(-18, -16, 1.35);
-buildChristmasTree(18, -16, 1.35);
-buildChristmasTree(0, -27, 1.75);
-// Festive string light orbs along walls
-const bulbCols = [0xef4444, 0x4ade80, 0xfacc15, 0x38bdf8];
-for (let i = -28; i <= 28; i += 7) {
-  const col = bulbCols[Math.abs(i / 7) % bulbCols.length];
-  const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), new THREE.MeshBasicMaterial({ color: col }));
-  b1.position.set(i, 5.8, -ARENA + 1.2); christmasDecor.add(b1);
-  const b2 = b1.clone(); b2.position.set(i, 5.8, ARENA - 1.2); christmasDecor.add(b2);
-}
-scene.add(christmasDecor);
-
-// Falling 3D snow particles
-{
-  const count = 420;
-  const positions = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * ARENA * 2.2;
-    positions[i * 3 + 1] = Math.random() * 28;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * ARENA * 2.2;
-  }
-  const sGeo = new THREE.BufferGeometry();
-  sGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const sMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.88 });
-  snowPoints = new THREE.Points(sGeo, sMat);
-  scene.add(snowPoints);
-}
-
-applyMap(profile.mapId || 'natal');
+  applyMap(profile.mapId || 'natal');
   px = 0; pz = 0; yaw = 0; pitch = 0;
   maxHp = 100 + (profile.armorLv || 0) * 25;
   hp = maxHp;
@@ -1325,8 +1263,44 @@ document.getElementById('retryBtn').onclick = () => { initAudio(); resetGame(); 
 
 // ================= ADMIN PANEL (ONLY FOR ACCOUNT: soru2) =================
 let doubleCashEvent = false;
+let doubleCashEndsAt = 0;
 let lastAnnounceTs = 0;
 const adminOverlay = document.getElementById('adminOverlay');
+
+function updateEventBadge() {
+  const badge = document.getElementById('eventBadge');
+  const timer = document.getElementById('eventTimer');
+  if (!badge || !timer) return;
+  const rem = Math.max(0, doubleCashEndsAt - Date.now());
+  if (rem > 0) {
+    doubleCashEvent = true;
+    const sec = Math.ceil(rem / 1000);
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    timer.textContent = `${m}:${s}`;
+    badge.classList.remove('hidden');
+  } else {
+    doubleCashEvent = false;
+    badge.classList.add('hidden');
+  }
+}
+setInterval(updateEventBadge, 1000);
+
+async function setDoubleCashDuration(minutes) {
+  if (!isAdmin()) return;
+  if (minutes <= 0) {
+    doubleCashEndsAt = 0;
+    doubleCashEvent = false;
+    await fbPut('rooms/__global__/serverEvent', { doubleCash: false, endsAt: 0, ts: Date.now() });
+    showPop('Event 2x Cash dimatikan', '#cbd5e1');
+  } else {
+    doubleCashEndsAt = Date.now() + minutes * 60 * 1000;
+    doubleCashEvent = true;
+    await fbPut('rooms/__global__/serverEvent', { doubleCash: true, endsAt: doubleCashEndsAt, ts: Date.now() });
+    showPop(`🔥 EVENT 2X CASH AKTIF (${minutes} MENIT)!`, '#fde047');
+  }
+  updateEventBadge();
+}
 
 function openAdmin() {
   if (!isAdmin()) return;
@@ -1338,9 +1312,11 @@ document.getElementById('admClose').onclick = () => adminOverlay.classList.add('
 
 document.getElementById('admCash').onclick = () => {
   if (!isAdmin()) return;
-  profile.cash += 10000; cash += 10000;
+  profile.cash = (Number(profile.cash) || 0) + 10000;
+  cash = (Number(cash) || 0) + 10000;
   saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
-  showPop('👑 +$10,000 Cash!', '#fde047');
+  showPop(`👑 +$10,000! Total: $${profile.cash}`, '#fde047');
+  sfx(620, 0.16, 'triangle', 0.08, 980);
 };
 document.getElementById('admAll').onclick = () => {
   if (!isAdmin()) return;
@@ -1350,9 +1326,11 @@ document.getElementById('admAll').onclick = () => {
   showPop('👑 All Weapons + Max Armor!', '#4ade80');
 };
 document.getElementById('admBoss').onclick = () => {
-  if (!isAdmin() || mode !== 'playing') { showPop('Masuk match dulu!', '#fb7185'); return; }
-  spawnZombie('boss');
+  if (!isAdmin()) return;
   adminOverlay.classList.add('hidden');
+  if (mode !== 'playing') resetGame();
+  spawnZombie('boss');
+  updateHUD();
   showPop('👑 ADMIN SPAWN BOSS!', '#f87171');
 };
 document.getElementById('admWave').onclick = () => {
@@ -1364,19 +1342,19 @@ document.getElementById('admHeal').onclick = () => {
   if (!isAdmin()) return;
   hp = maxHp; updateHUD(); showPop('👑 HP FULL!', '#4ade80');
 };
-document.getElementById('admEvent').onclick = async () => {
-  if (!isAdmin()) return;
-  doubleCashEvent = !doubleCashEvent;
-  await fbPut('serverEvent', { doubleCash: doubleCashEvent, ts: Date.now() });
-  showPop(doubleCashEvent ? '🔥 EVENT 2X CASH AKTIF!' : 'Event 2x Cash dimatikan', '#fde047');
-};
+document.getElementById('admEvent').onclick = () => setDoubleCashDuration(5);
+document.getElementById('admEv5').onclick = () => setDoubleCashDuration(5);
+document.getElementById('admEv10').onclick = () => setDoubleCashDuration(10);
+document.getElementById('admEv15').onclick = () => setDoubleCashDuration(15);
+document.getElementById('admEvOff').onclick = () => setDoubleCashDuration(0);
 document.getElementById('admSendMsg').onclick = async () => {
   if (!isAdmin()) return;
   const txt = document.getElementById('admMsgInput').value.trim();
   if (!txt) return;
-  await fbPut('announcement', { text: txt, ts: Date.now() });
+  await fbPut('rooms/__global__/announcement', { text: txt, ts: Date.now() });
   document.getElementById('admMsgInput').value = '';
   showPop('✓ Pengumuman terkirim!', '#4ade80');
+  pollGlobalEvents();
 };
 document.getElementById('admResetLb').onclick = async () => {
   if (!isAdmin()) return;
@@ -1385,21 +1363,24 @@ document.getElementById('admResetLb').onclick = async () => {
   showPop('✓ Leaderboard di-reset!', '#fca5a5');
 };
 
-// Poll global announcements & 2x Cash event every 8s
+// Poll global announcements & 2x Cash event every 4s (stored under rooms/__global__ so existing Rules allow it!)
 async function pollGlobalEvents() {
-  const ev = await fbGet('serverEvent');
-  if (ev && typeof ev.doubleCash === 'boolean') doubleCashEvent = ev.doubleCash;
-  const ann = await fbGet('announcement');
-  if (ann && ann.text && ann.ts && ann.ts !== lastAnnounceTs && (Date.now() - ann.ts) < 35000) {
+  const ev = await fbGet('rooms/__global__/serverEvent');
+  if (ev) {
+    doubleCashEndsAt = (ev.doubleCash && ev.endsAt) ? ev.endsAt : 0;
+    updateEventBadge();
+  }
+  const ann = await fbGet('rooms/__global__/announcement');
+  if (ann && ann.text && ann.ts && ann.ts !== lastAnnounceTs && (Date.now() - ann.ts) < 60000) {
     lastAnnounceTs = ann.ts;
     document.getElementById('announceText').textContent = ann.text;
     const ab = document.getElementById('announceBanner');
     ab.classList.remove('hidden');
-    setTimeout(() => ab.classList.add('hidden'), 6500);
+    setTimeout(() => ab.classList.add('hidden'), 7500);
   }
 }
 pollGlobalEvents();
-setInterval(pollGlobalEvents, 8000);
+setInterval(pollGlobalEvents, 4000);
 [0, 1, 2, 3, 4, 5].forEach((i) => {
   const wb = document.getElementById('w' + (i + 1));
   if (wb) wb.onclick = () => { initAudio(); selectWeapon(i); };
