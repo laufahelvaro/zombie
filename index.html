@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
   <title>Deadline FPS v2.0 — 3D Zombie Wave</title>
-  <link rel="stylesheet" href="style.css?v=2.0.7" />
+  <link rel="stylesheet" href="style.css?v=2.2.2" />
   <script type="importmap">
     {
       "imports": {
@@ -121,10 +121,42 @@
 
       <div class="start-actions" style="margin-top:14px;">
         <button id="startMatchBtn" class="btn-start">▶ MULAI SURVIVE</button>
+        <button id="shareBtn" class="btn-lb" style="border-color:#22c55e;color:#86efac;">📲 AJAK</button>
+        <button id="supportBtn" class="btn-lb" style="border-color:#f472b6;color:#fbcfe8;">💬 SARAN</button>
         <button id="lobbyAdminBtn" class="btn-lb hidden" style="border-color:#f59e0b;color:#fde047;">👑 ADMIN</button>
         <button id="lobbyHudBtn" class="btn-lb">⚙ HUD</button>
         <button id="lobbyBackBtn" class="btn-lb">KEMBALI</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Feedback / Saran & Support Modal -->
+  <div id="supportOverlay" class="overlay hidden">
+    <div class="panel">
+      <div class="badge" style="color:#fbcfe8;border-color:#f472b6;background:rgba(244,114,182,0.18);">💬 SARAN &amp; DUKUNGAN</div>
+      <h2 style="margin-bottom:8px;">BANTU GAME MAKIN KEREN!</h2>
+      <p style="font-size:13px;margin-bottom:10px;">Game ini 100% gratis! Kirim ide update atau lapor bug langsung ke creator (<strong>soru2</strong>):</p>
+      <textarea id="fbInput" maxlength="200" rows="3" placeholder="Tulis saran senjata, map, atau bug yang kamu temuin..." style="width:100%;background:rgba(8,8,14,0.88);border:1.5px solid rgba(244,114,182,0.5);border-radius:10px;padding:9px 11px;color:#fff;font-size:13px;resize:none;margin-bottom:8px;outline:none;"></textarea>
+      <div id="fbStatus" class="room-status" style="margin-bottom:10px;">Pesanmu langsung masuk ke Admin Panel!</div>
+      <div class="start-actions" style="margin-bottom:10px;">
+        <button id="fbSendBtn" class="btn-start">KIRIM SARAN</button>
+        <button id="supCloseBtn" class="btn-lb">TUTUP</button>
+      </div>
+      <div class="room-row" style="justify-content:center;flex-wrap:wrap;">
+        <a id="trakteerLink" href="https://trakteer.id/laufahrizan_elvaro" target="_blank" rel="noopener" class="mini-btn" style="background:#be123c;text-decoration:none;padding:8px 12px;">☕ TRAKTEER</a>
+        <a id="followLink" href="https://www.tiktok.com/@laufahelvaro" target="_blank" rel="noopener" class="mini-btn" style="background:#0f172a;border:1px solid #38bdf8;text-decoration:none;padding:8px 12px;">🎵 TIKTOK</a>
+        <a id="igLink" href="https://www.instagram.com/laufahelvaro/" target="_blank" rel="noopener" class="mini-btn" style="background:linear-gradient(135deg,#e1306c,#f77737);text-decoration:none;padding:8px 12px;">📸 INSTAGRAM</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Login Reward Modal -->
+  <div id="dailyOverlay" class="overlay hidden">
+    <div class="panel">
+      <div class="badge" style="color:#fde047;border-color:#facc15;">🎁 DAILY LOGIN REWARD</div>
+      <h2 id="dailyTitle" style="margin-bottom:8px;">HARI 1!</h2>
+      <p id="dailyRewardText" style="font-size:16px;color:#4ade80;font-weight:900;margin-bottom:16px;">+$300 Cash!</p>
+      <button id="dailyClaimBtn" class="btn-start">KLAIM HADIAH</button>
     </div>
   </div>
 
@@ -167,9 +199,11 @@
         <button id="admSendMsg" class="mini-btn cyan-b">KIRIM</button>
       </div>
       <div class="start-actions">
+        <button id="admViewFb" class="btn-lb" style="border-color:#f472b6;color:#fbcfe8;">💬 SARAN</button>
         <button id="admResetLb" class="btn-lb" style="border-color:#ef4444;color:#fca5a5;">🗑 RESET LB</button>
         <button id="admClose" class="btn-start">TUTUP</button>
       </div>
+      <div id="admFbBox" class="lb-list hidden" style="max-height:160px;margin-top:10px;"></div>
     </div>
   </div>
 
@@ -268,11 +302,12 @@
       </div>
       <div class="start-actions">
         <button id="retryBtn" class="btn-start">MAIN LAGI</button>
+        <button id="overShareBtn" class="btn-lb" style="border-color:#22c55e;color:#86efac;">📲 SHARE</button>
         <button id="toLobbyBtn" class="btn-lb">🏠 LOBBY</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="game.js?v=2.0.7"></script>
+  <script type="module" src="game.js?v=2.2.2"></script>
 </body>
 </html>

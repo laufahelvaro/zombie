@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.0.7';
+const GAME_VERSION = '2.2.2';
+const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
+const FOLLOW_URL = 'https://www.tiktok.com/@laufahelvaro';
+const IG_URL = 'https://www.instagram.com/laufahelvaro/';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -898,7 +901,10 @@ document.getElementById('lbBtn').onclick = async () => {
   const data = await fbGet('leaderboard');
   if (!data) { list.innerHTML = '<div class="lb-row">Belum ada data.</div>'; return; }
   const rows = Object.values(data).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 10);
-  list.innerHTML = rows.map((r, i) => `<div class="lb-row"><span>#${i + 1} ${safeName(r.name)} (W${r.wave || 1})</span><strong>${r.score || 0}</strong></div>`).join('');
+  list.innerHTML = rows.map((r, i) => {
+    const medal = i === 0 ? '👑 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : `#${i + 1} `;
+    return `<div class="lb-row"><span>${medal}${safeName(r.name)} (W${r.wave || 1})</span><strong>${r.score || 0}</strong></div>`;
+  }).join('');
 };
 document.getElementById('lbClose').onclick = () => document.getElementById('lbOverlay').classList.add('hidden');
 
@@ -985,7 +991,103 @@ function openLobby() {
   document.getElementById('lobbyTitle').textContent = `SELAMAT DATANG, ${playerName.toUpperCase()}`;
   document.getElementById('lobbyRoom').textContent = roomCode ? `ROOM: ${roomCode}` : 'Solo Mode';
   renderLobbyShop();
+  checkDailyReward();
 }
+
+// ================= DAILY LOGIN REWARD & VIRAL SHARE =================
+const DAILY_REWARDS = [
+  { cash: 300,  gren: 0, mol: 0, tur: 0, label: '+$300 Cash' },
+  { cash: 500,  gren: 1, mol: 0, tur: 0, label: '+$500 Cash & +1 Granat!' },
+  { cash: 800,  gren: 0, mol: 1, tur: 0, label: '+$800 Cash & +1 Molotov!' },
+  { cash: 1200, gren: 1, mol: 1, tur: 0, label: '+$1,200 Cash & Paket Boom!' },
+  { cash: 1800, gren: 0, mol: 0, tur: 1, label: '+$1,800 Cash & +1 Turret!' },
+  { cash: 2500, gren: 2, mol: 1, tur: 0, label: '+$2,500 Cash & +2 Granat!' },
+  { cash: 5000, gren: 2, mol: 2, tur: 1, label: '🎉 JACKPOT HARI 7: +$5,000 & Full Item!' },
+];
+let pendingDaily = null;
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+function checkDailyReward() {
+  const tKey = todayKey();
+  if (localStorage.getItem('dl_daily_date') === tKey) return;
+  const streak = ((Number(localStorage.getItem('dl_daily_streak') || 0)) % 7) + 1;
+  pendingDaily = { streak, tKey, reward: DAILY_REWARDS[streak - 1] };
+  document.getElementById('dailyTitle').textContent = `HARI KE-${streak} / 7!`;
+  document.getElementById('dailyRewardText').textContent = pendingDaily.reward.label;
+  document.getElementById('dailyOverlay').classList.remove('hidden');
+}
+document.getElementById('dailyClaimBtn').onclick = () => {
+  if (!pendingDaily) return;
+  initAudio();
+  const r = pendingDaily.reward;
+  profile.cash = (Number(profile.cash) || 0) + r.cash;
+  profile.startGren = Math.min(6, (profile.startGren || 2) + r.gren);
+  profile.startMol = Math.min(5, (profile.startMol || 1) + r.mol);
+  profile.startTurret = Math.min(3, (profile.startTurret || 0) + r.tur);
+  localStorage.setItem('dl_daily_date', pendingDaily.tKey);
+  localStorage.setItem('dl_daily_streak', String(pendingDaily.streak));
+  pendingDaily = null;
+  document.getElementById('dailyOverlay').classList.add('hidden');
+  sfx(620, 0.24, 'triangle', 0.1, 1120);
+  saveLocal(); saveCloudProgress(); renderLobbyShop();
+  showPop(`🎁 ${r.label}`, '#4ade80');
+};
+
+async function shareGame() {
+  initAudio();
+  const url = window.location.origin + window.location.pathname;
+  const roomTxt = roomCode ? `\nMasuk Room Mabar: *${roomCode}*` : '';
+  const text = `Gas mabar **Deadline FPS (3D Zombie Wave)**! 🔥\nRekor gw: Wave ${best.wave} (Score ${best.score})${roomTxt}\nMain gratis di HP/Laptop: ${url}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Deadline FPS', text, url }); return; } catch {}
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    showPop('✓ Link undangan di-copy! Paste ke WA!', '#4ade80');
+  } catch {
+    prompt('Copy link ini untuk undang teman:', text);
+  }
+}
+document.getElementById('shareBtn').onclick = shareGame;
+document.getElementById('overShareBtn').onclick = shareGame;
+
+// ================= FEEDBACK / SARAN & SUPPORT MODAL =================
+document.getElementById('trakteerLink').href = SUPPORT_URL;
+document.getElementById('followLink').href = FOLLOW_URL;
+document.getElementById('igLink').href = IG_URL;
+document.getElementById('supportBtn').onclick = () => {
+  initAudio();
+  document.getElementById('supportOverlay').classList.remove('hidden');
+};
+document.getElementById('supCloseBtn').onclick = () => {
+  document.getElementById('supportOverlay').classList.add('hidden');
+};
+document.getElementById('fbSendBtn').onclick = async () => {
+  initAudio();
+  const txt = document.getElementById('fbInput').value.trim();
+  const st = document.getElementById('fbStatus');
+  if (txt.length < 3) { st.textContent = '⚠ Tulis sarannya dulu ya!'; st.style.color = '#fb7185'; return; }
+  const fid = 'fb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+  await fbPut(`rooms/__global__/feedback/${fid}`, { from: playerName, text: txt, ts: Date.now() });
+  document.getElementById('fbInput').value = '';
+  st.textContent = '✓ Makasih! Saran kamu sudah terkirim ke creator!';
+  st.style.color = '#4ade80';
+  sfx(620, 0.16, 'triangle', 0.08, 960);
+};
+document.getElementById('admViewFb').onclick = async () => {
+  if (!isAdmin()) return;
+  const box = document.getElementById('admFbBox');
+  box.classList.toggle('hidden');
+  if (box.classList.contains('hidden')) return;
+  box.innerHTML = 'Memuat saran...';
+  const data = await fbGet('rooms/__global__/feedback');
+  if (!data) { box.innerHTML = '<div class="lb-row">Belum ada saran masuk.</div>'; return; }
+  const list = Object.values(data).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 15);
+  box.innerHTML = list.map((f) => `<div class="lb-row" style="flex-direction:column;align-items:flex-start;gap:2px;"><strong>${safeName(f.from)}</strong><span>${String(f.text || '').replace(/[<>&]/g, '')}</span></div>`).join('');
+};
 
 function resetGame() {
   [zombies, fx, powerups, acidShots, firePools, turrets].forEach((arr) => { arr.forEach((o) => scene.remove(o.mesh)); arr.length = 0; });
