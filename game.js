@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.0.2';
+const GAME_VERSION = '2.0.3';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -967,7 +967,11 @@ function resetGame() {
   activeBoss = null; rapidTimer = 0; shieldTimer = 0;
   document.getElementById('bossBarWrap').classList.add('hidden');
   applyMap(profile.mapId || 'natal');
+  // Reset camera completely so no leftover roll/tilt from Lobby lookAt remains!
   px = 0; pz = 0; py = 0; vy = 0; grounded = true; yaw = 0; pitch = 0;
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(0, 0, 0);
+  camera.up.set(0, 1, 0);
   maxHp = 100 + (profile.armorLv || 0) * 25; hp = maxHp;
   cash = profile.cash || 0; score = 0; kills = 0; wave = 1; waveLeft = 6; spawnCd = 0.5;
   grenades = profile.startGren || 2; molotovs = profile.startMol || 1; turretStock = profile.startTurret || 0;
@@ -1323,8 +1327,7 @@ function animate() {
   // Update camera BEFORE firing so raycast always matches what's on screen!
   camera.position.set(px, 2.55 + py, pz);
   camera.rotation.order = 'YXZ';
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
+  camera.rotation.set(pitch, yaw, 0);
   camera.updateMatrixWorld();
 
   fireCd = Math.max(0, fireCd - dt); rapidTimer = Math.max(0, rapidTimer - dt); shieldTimer = Math.max(0, shieldTimer - dt);
@@ -1444,7 +1447,8 @@ function animate() {
   // Camera + gun viewmodel
   const bob = moving && grounded ? Math.sin(t * 10) * 0.08 : 0;
   camera.position.set(px + (Math.random() - 0.5) * shake, 2.55 + py + bob + (Math.random() - 0.5) * shake, pz);
-  camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch + recoil * 0.35;
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(pitch + recoil * 0.35, yaw, 0);
   gunGroup.position.set(0.32 + (moving ? Math.cos(t * 5) * 0.015 : 0), -0.27 + bob * 0.15 - (reloading > 0 ? 0.25 : 0), -0.56 + recoil * 0.4);
   gunGroup.rotation.x = recoil * 0.55 - (reloading > 0 ? 0.5 : 0);
 

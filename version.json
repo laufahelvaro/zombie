@@ -1,4 +1,4 @@
 {
-  "version": "2.0.2",
-  "notes": "🎯 v2.0.2: Fix total akurasi Auto-Aim (raycast langsung ke badan/kepala zombie + update kamera sebelum nembak + support crawler & boss)!"
+  "version": "2.0.3",
+  "notes": "🔧 v2.0.3: Fix layar miring (reset roll kamera z=0 setelah keluar dari Lobby)!"
 }
