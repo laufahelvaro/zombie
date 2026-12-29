@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
   <title>Deadline FPS v2.0 — 3D Zombie Wave</title>
-  <link rel="stylesheet" href="style.css?v=2.2.4" />
+  <link rel="stylesheet" href="style.css?v=2.3.1" />
   <script type="importmap">
     {
       "imports": {
@@ -78,12 +78,12 @@
     </div>
   </div>
 
-  <!-- Pre-Game Lobby, Shop & Gacha -->
+  <!-- Pre-Game Lobby (Redesigned Glassmorphism + Tabs + Hourly Events!) -->
   <div id="lobbyOverlay" class="overlay hidden">
-    <div class="panel lobby-panel">
+    <div class="panel lobby-panel lobby-v2">
       <div class="lobby-head">
         <div>
-          <div class="badge">LOBBY PERSIAPAN • v2.0</div>
+          <div class="badge">LOBBY • v2.3</div>
           <h2 id="lobbyTitle">SELAMAT DATANG</h2>
         </div>
         <div class="lobby-wallet">
@@ -92,35 +92,73 @@
         </div>
       </div>
 
+      <!-- Live Hourly Event Card -->
+      <div id="hourlyCard" class="hourly-card">
+        <div>
+          <div class="hc-label" id="hcLabel">⏱ EVENT PER JAM</div>
+          <div class="hc-title" id="hcTitle">Memuat event...</div>
+        </div>
+        <div class="hc-timer" id="hcTimer">--:--</div>
+      </div>
+
       <div id="lobbyMates" class="lobby-mates hidden"></div>
 
-      <div class="shop-section-title">🗺 PILIH MAP / ARENA</div>
-      <div class="map-row">
-        <button class="map-btn active" id="mapNatal" data-map="natal">🎄 NATAL</button>
-        <button class="map-btn" id="mapKota" data-map="kota">🏙 KOTA</button>
-        <button class="map-btn" id="mapGurun" data-map="gurun">🏜 GURUN</button>
-        <button class="map-btn" id="mapHutan" data-map="hutan">🌲 HUTAN</button>
+      <!-- Lobby Tabs -->
+      <div class="tab-row">
+        <button class="tab-btn active" data-tab="play">🗺 PLAY &amp; MAP</button>
+        <button class="tab-btn" data-tab="weapons">🔫 SENJATA</button>
+        <button class="tab-btn" data-tab="gear">🛡 GEAR</button>
+        <button class="tab-btn" data-tab="gacha">🎲 GACHA</button>
       </div>
 
-      <div class="shop-section-title">🎲 GACHA CRATE (Hadiah Cash, Item &amp; Senjata Langka!)</div>
-      <div class="gacha-row">
-        <button id="gachaNormal" class="shop-btn" style="flex:1;padding:9px;background:#0284c7;">📦 Crate Biasa ($1,500)</button>
-        <button id="gachaElite" class="shop-btn" style="flex:1;padding:9px;background:#a855f7;">💎 Crate Elite ($6,000)</button>
+      <!-- Tab: PLAY & MAP -->
+      <div id="tab-play" class="tab-pane">
+        <div class="shop-section-title">🗺 PILIH ARENA</div>
+        <div class="map-row">
+          <button class="map-btn active" id="mapNatal" data-map="natal">🎄 NATAL</button>
+          <button class="map-btn" id="mapKota" data-map="kota">🏙 KOTA</button>
+          <button class="map-btn" id="mapGurun" data-map="gurun">🏜 GURUN</button>
+          <button class="map-btn" id="mapHutan" data-map="hutan">🌲 HUTAN</button>
+        </div>
+        <div class="shop-section-title">🎁 REDEEM CODE</div>
+        <div class="room-row" style="margin-bottom:4px;">
+          <input id="codeInput" type="text" maxlength="20" placeholder="Masukkan kode (mis. NATAL2026)" style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid rgba(255,255,255,0.22);border-radius:9px;padding:8px 10px;color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;outline:none;" />
+          <button id="redeemBtn" class="mini-btn green-b">KLAIM</button>
+        </div>
+        <div id="codeStatus" class="room-status" style="margin-bottom:6px;">Kode: NATAL2026 • UPDATE200 • DEADLINE130 • BOSSUPDATE</div>
       </div>
-      <div id="gachaStatus" class="room-status" style="margin-bottom:6px;">Buka crate buat kesempatan dapet PLASMA, RAILGUN, atau GOLDEN OMEGA!</div>
 
-      <div class="shop-section-title">🎁 REDEEM CODE</div>
-      <div class="room-row" style="margin-bottom:4px;">
-        <input id="codeInput" type="text" maxlength="20" placeholder="Masukkan kode (mis. NATAL2026)" style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid rgba(255,255,255,0.22);border-radius:9px;padding:7px 10px;color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;outline:none;" />
-        <button id="redeemBtn" class="mini-btn green-b">KLAIM</button>
+      <!-- Tab: WEAPONS -->
+      <div id="tab-weapons" class="tab-pane hidden">
+        <div id="lobbyShopWeapons" class="shop-grid"></div>
       </div>
-      <div id="codeStatus" class="room-status" style="margin-bottom:6px;">Kode: NATAL2026 • UPDATE200 • DEADLINE130 • BOSSUPDATE</div>
 
-      <div class="shop-section-title">🛒 TOKO SENJATA (14 SENJATA) &amp; PERLENGKAPAN</div>
-      <div id="lobbyShop" class="shop-grid"></div>
+      <!-- Tab: GEAR -->
+      <div id="tab-gear" class="tab-pane hidden">
+        <div id="lobbyShopGear" class="shop-grid"></div>
+      </div>
 
-      <div class="start-actions" style="margin-top:14px;">
-        <button id="startMatchBtn" class="btn-start">▶ MULAI SURVIVE</button>
+      <!-- Tab: GACHA -->
+      <div id="tab-gacha" class="tab-pane hidden">
+        <div class="gacha-cards">
+          <div class="gacha-card normal">
+            <div class="gc-ico">📦</div>
+            <div class="gc-name">CRATE BIASA</div>
+            <div class="gc-odds">22% Plasma • 43% Cash Jackpot • 35% Granat/Molotov</div>
+            <button id="gachaNormal" class="shop-btn" style="width:100%;padding:10px;background:#0284c7;">BUKA ($1,500)</button>
+          </div>
+          <div class="gacha-card elite">
+            <div class="gc-ico">💎</div>
+            <div class="gc-name">CRATE ELITE</div>
+            <div class="gc-odds">8% Golden Omega • 20% Railgun • 22% Plasma • Cash!</div>
+            <button id="gachaElite" class="shop-btn" style="width:100%;padding:10px;background:#9333ea;">BUKA ($6,000)</button>
+          </div>
+        </div>
+        <div id="gachaStatus" class="room-status" style="margin-top:8px;text-align:center;">Semoga hoki dapet senjata Mythic! 🍀</div>
+      </div>
+
+      <div class="start-actions" style="margin-top:14px;flex-wrap:wrap;">
+        <button id="startMatchBtn" class="btn-start" style="flex:2;min-width:160px;">▶ MULAI SURVIVE</button>
         <button id="shareBtn" class="btn-lb" style="border-color:#22c55e;color:#86efac;">📲 AJAK</button>
         <button id="supportBtn" class="btn-lb" style="border-color:#f472b6;color:#fbcfe8;">💬 SARAN</button>
         <button id="lobbyAdminBtn" class="btn-lb hidden" style="border-color:#f59e0b;color:#fde047;">👑 ADMIN</button>
@@ -308,6 +346,6 @@
     </div>
   </div>
 
-  <script type="module" src="game.js?v=2.2.4"></script>
+  <script type="module" src="game.js?v=2.3.1"></script>
 </body>
 </html>

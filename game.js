@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.2.4';
+const GAME_VERSION = '2.3.1';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
 const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
 const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
@@ -47,29 +47,83 @@ function sfx(freq, dur, type = 'sawtooth', vol = 0.08, endFreq = null) {
 }
 const BASS_LINE = [55, 55, 65.4, 55, 49, 49, 58.3, 49];
 const ARP_LINE = [220, 261.6, 329.6, 261.6, 196, 246.9, 293.7, 246.9];
+// Modern chill cyber-trap / synthwave lobby progression!
+const LOBBY_BASS = [65.4, 65.4, 0, 58.3, 55, 55, 0, 49];
+const LOBBY_CHORD = [
+  [261.6, 329.6, 392.0],
+  [246.9, 293.7, 392.0],
+  [220.0, 261.6, 329.6],
+  [196.0, 246.9, 293.7],
+];
+const LOBBY_PLUCK = [523.3, 0, 392.0, 440.0, 493.9, 0, 329.6, 392.0];
+
+function playHat(t, vol = 0.025) {
+  const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.04, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6500;
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+  src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(t);
+}
+
 function startMusicLoop() {
   if (musicTimer) return;
   musicTimer = setInterval(() => {
     if (!audioCtx || musicMuted || audioCtx.state !== 'running') return;
     const t = audioCtx.currentTime, idx = musicStep % 8;
-    const intensity = mode === 'playing' ? 1.0 : 0.4;
+
     if (mode === 'playing') {
+      // Intense zombie battle beat!
       if (idx % 2 === 0) {
         const ko = audioCtx.createOscillator(), kg = audioCtx.createGain();
         ko.type = 'sine'; ko.frequency.setValueAtTime(125, t); ko.frequency.exponentialRampToValueAtTime(38, t + 0.14);
         kg.gain.setValueAtTime(0.12, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
         ko.connect(kg); kg.connect(audioCtx.destination); ko.start(t); ko.stop(t + 0.19);
       }
+      playHat(t, idx % 2 === 0 ? 0.022 : 0.032);
       const lo = audioCtx.createOscillator(), lg = audioCtx.createGain();
       lo.type = 'triangle'; lo.frequency.setValueAtTime(ARP_LINE[idx] * (wave >= 4 ? 1.5 : 1), t);
       lg.gain.setValueAtTime(0.028, t); lg.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
       lo.connect(lg); lg.connect(audioCtx.destination); lo.start(t); lo.stop(t + 0.22);
+      const bo = audioCtx.createOscillator(), bf = audioCtx.createBiquadFilter(), bg = audioCtx.createGain();
+      bo.type = 'sawtooth'; bo.frequency.setValueAtTime(BASS_LINE[idx], t);
+      bf.type = 'lowpass'; bf.frequency.setValueAtTime(460, t);
+      bg.gain.setValueAtTime(0.052, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      bo.connect(bf); bf.connect(bg); bg.connect(audioCtx.destination); bo.start(t); bo.stop(t + 0.24);
+    } else {
+      // Modern Lobby Cyber-Chill Synthwave groove!
+      if (idx === 0 || idx === 5) {
+        const ko = audioCtx.createOscillator(), kg = audioCtx.createGain();
+        ko.type = 'sine'; ko.frequency.setValueAtTime(105, t); ko.frequency.exponentialRampToValueAtTime(34, t + 0.22);
+        kg.gain.setValueAtTime(0.11, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        ko.connect(kg); kg.connect(audioCtx.destination); ko.start(t); ko.stop(t + 0.27);
+      }
+      playHat(t, idx % 2 === 1 ? 0.024 : 0.012);
+      if (idx === 0) {
+        const chord = LOBBY_CHORD[Math.floor(musicStep / 8) % LOBBY_CHORD.length];
+        chord.forEach((freq) => {
+          const co = audioCtx.createOscillator(), cf = audioCtx.createBiquadFilter(), cg = audioCtx.createGain();
+          co.type = 'sawtooth'; co.frequency.setValueAtTime(freq, t);
+          cf.type = 'lowpass'; cf.frequency.setValueAtTime(900, t);
+          cg.gain.setValueAtTime(0.012, t); cg.gain.exponentialRampToValueAtTime(0.0008, t + 1.55);
+          co.connect(cf); cf.connect(cg); cg.connect(audioCtx.destination); co.start(t); co.stop(t + 1.6);
+        });
+      }
+      if (LOBBY_PLUCK[idx]) {
+        const po = audioCtx.createOscillator(), pg = audioCtx.createGain();
+        po.type = 'triangle'; po.frequency.setValueAtTime(LOBBY_PLUCK[idx], t);
+        pg.gain.setValueAtTime(0.03, t); pg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        po.connect(pg); pg.connect(audioCtx.destination); po.start(t); po.stop(t + 0.24);
+      }
+      if (LOBBY_BASS[idx]) {
+        const bo = audioCtx.createOscillator(), bf = audioCtx.createBiquadFilter(), bg = audioCtx.createGain();
+        bo.type = 'sawtooth'; bo.frequency.setValueAtTime(LOBBY_BASS[idx], t);
+        bf.type = 'lowpass'; bf.frequency.setValueAtTime(320, t);
+        bg.gain.setValueAtTime(0.048, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        bo.connect(bf); bf.connect(bg); bg.connect(audioCtx.destination); bo.start(t); bo.stop(t + 0.36);
+      }
     }
-    const bo = audioCtx.createOscillator(), bf = audioCtx.createBiquadFilter(), bg = audioCtx.createGain();
-    bo.type = 'sawtooth'; bo.frequency.setValueAtTime(BASS_LINE[idx], t);
-    bf.type = 'lowpass'; bf.frequency.setValueAtTime(mode === 'playing' ? 460 : 240, t);
-    bg.gain.setValueAtTime(0.05 * intensity, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    bo.connect(bf); bf.connect(bg); bg.connect(audioCtx.destination); bo.start(t); bo.stop(t + 0.24);
     musicStep += 1;
   }, 240);
 }
@@ -681,15 +735,15 @@ function damageZombie(z, idx, dmg, isHead) {
       spawnSpark(z.mesh.position, 0xf97316, 22);
       if (Math.hypot(z.mesh.position.x - px, z.mesh.position.z - pz) < 6 && shieldTimer <= 0 && dashTime <= 0) hp -= 18;
     }
-    cash += z.reward * (doubleCashEvent ? 2 : 1);
-    score += z.reward * (isHead ? 2 : 1);
+    cash += z.reward * ((doubleCashEvent || currentHourly === 'cash2x') ? 2 : 1);
+    score += Math.round(z.reward * (isHead ? 2 : 1) * (currentHourly === 'score15' ? 1.5 : 1));
     kills += 1;
     if (z.type === 'boss') {
       grenades += 2; spawnPowerup(z.mesh.position, 'heal');
       showPop('BOSS KALAH! +$420 +2💣', '#fde047');
       activeBoss = null;
       if (!zombies.some((o, oi) => oi !== idx && o.type === 'boss')) document.getElementById('bossBarWrap').classList.add('hidden');
-    } else if (Math.random() < 0.16) spawnPowerup(z.mesh.position);
+    } else if (Math.random() < (currentHourly === 'lucky' ? 0.34 : 0.16)) spawnPowerup(z.mesh.position);
     scene.remove(z.mesh); zombies.splice(idx, 1);
   }
 }
@@ -699,7 +753,7 @@ function fireWeapon() {
   if (mode !== 'playing' || reloading > 0 || fireCd > 0) return;
   if (ammo <= 0) { startReload(); return; }
   const w = WEAPONS[wIdx];
-  ammo -= 1; fireCd = rapidTimer > 0 ? w.rate * 0.5 : w.rate;
+  ammo -= 1; fireCd = w.rate * (rapidTimer > 0 ? 0.5 : (currentHourly === 'rapid' ? 0.6 : 1));
   recoil = 0.13; shake = Math.max(shake, w.splash ? 0.25 : 0.06);
   muzzleFlash.material.opacity = 1;
   sfx(w.id >= 9 ? 420 : (w.id === 2 || w.id === 8 ? 150 : 280), 0.1, 'sawtooth', 0.08, 65);
@@ -908,9 +962,65 @@ document.getElementById('lbBtn').onclick = async () => {
 };
 document.getElementById('lbClose').onclick = () => document.getElementById('lbOverlay').classList.add('hidden');
 
+// ================= HOURLY ROTATING EVENTS (Automatic every hour!) =================
+const HOURLY_EVENTS = [
+  { id: 'cash2x',  name: '🔥 BLOOD MOON — 2x CASH!' },
+  { id: 'rapid',   name: '⚡ HYPER FIRE — +40% Fire Rate!' },
+  { id: 'lucky',   name: '🍀 LUCKY HOUR — 2x Power-Up Drop!' },
+  { id: 'score15', name: '🏆 RUSH HOUR — 1.5x Score!' },
+];
+let currentHourly = null; // null when waiting for next hour
+function tickHourlyEvent() {
+  const now = new Date();
+  const min = now.getMinutes();
+  const sec = now.getSeconds();
+  const isEventActive = min < 15; // First 15 minutes of EVERY hour!
+  const hrIndex = Math.floor(Date.now() / 3600000) % HOURLY_EVENTS.length;
+  const ev = HOURLY_EVENTS[hrIndex];
+  const card = document.getElementById('hourlyCard');
+  const lbl = document.getElementById('hcLabel');
+  const title = document.getElementById('hcTitle');
+  const timer = document.getElementById('hcTimer');
+  if (isEventActive) {
+    currentHourly = ev.id;
+    const rem = (15 * 60) - (min * 60 + sec);
+    const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+    const ss = String(rem % 60).padStart(2, '0');
+    if (card) card.classList.add('active');
+    if (lbl) lbl.textContent = '🎉 EVENT PER JAM SEDANG AKTIF!';
+    if (title) title.textContent = ev.name;
+    if (timer) timer.textContent = `${mm}:${ss}`;
+  } else {
+    currentHourly = null;
+    const nextEv = HOURLY_EVENTS[(hrIndex + 1) % HOURLY_EVENTS.length];
+    const rem = (60 * 60) - (min * 60 + sec);
+    const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+    const ss = String(rem % 60).padStart(2, '0');
+    if (card) card.classList.remove('active');
+    if (lbl) lbl.textContent = '⏱ EVENT BERIKUTNYA';
+    if (title) title.textContent = nextEv.name;
+    if (timer) timer.textContent = `${mm}:${ss}`;
+  }
+}
+tickHourlyEvent();
+setInterval(tickHourlyEvent, 1000);
+
+// Lobby Tabs
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.onclick = () => {
+    initAudio();
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${btn.dataset.tab}`));
+  };
+});
+
 // ================= LOBBY, SHOP & GACHA CRATES =================
 function renderLobbyShop() {
-  const shop = document.getElementById('lobbyShop'); shop.innerHTML = '';
+  const weapGrid = document.getElementById('lobbyShopWeapons');
+  const gearGrid = document.getElementById('lobbyShopGear');
+  if (!weapGrid || !gearGrid) return;
+  weapGrid.innerHTML = '';
+  gearGrid.innerHTML = '';
   document.getElementById('lobbyCash').textContent = '$' + (profile.cash || 0);
 
   WEAPONS.forEach((w) => {
@@ -926,7 +1036,7 @@ function renderLobbyShop() {
       }
       saveLocal(); saveCloudProgress(); renderLobbyShop();
     };
-    shop.appendChild(c);
+    weapGrid.appendChild(c);
   });
 
   const addUpCard = (title, desc, lv, maxLv, cost, onBuy) => {
@@ -939,7 +1049,7 @@ function renderLobbyShop() {
       profile.cash -= cost; onBuy(); sfx(520, 0.18, 'triangle', 0.08, 860);
       saveLocal(); saveCloudProgress(); renderLobbyShop();
     };
-    shop.appendChild(c);
+    gearGrid.appendChild(c);
   };
   addUpCard('🛡 ARMOR VEST', `Max HP: ${100 + profile.armorLv * 25}`, profile.armorLv, 6, 350 + profile.armorLv * 450, () => { profile.armorLv += 1; });
   addUpCard('👟 SEPATU TURBO', `Speed +${profile.speedLv * 12}%`, profile.speedLv, 4, 400 + profile.speedLv * 550, () => { profile.speedLv += 1; });
