@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
   <title>Deadline FPS v2.0 — 3D Zombie Wave</title>
-  <link rel="stylesheet" href="style.css?v=2.3.1" />
+  <link rel="stylesheet" href="style.css?v=2.4.0" />
   <script type="importmap">
     {
       "imports": {
@@ -236,6 +236,17 @@
         <input id="admMsgInput" type="text" maxlength="90" placeholder="Kirim pengumuman ke semua pemain..." style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid #f59e0b;border-radius:9px;padding:7px 10px;color:#fff;font-size:12px;font-weight:700;outline:none;" />
         <button id="admSendMsg" class="mini-btn cyan-b">KIRIM</button>
       </div>
+      <div class="shop-section-title" style="margin-top:4px;">🎬 TEMPLATE VIDEO PROMO (AUTO-RECORD)</div>
+      <div class="room-row" style="margin-bottom:6px;flex-wrap:wrap;">
+        <button class="mini-btn" style="background:#0284c7;" data-tpl="hook">Viral Hook</button>
+        <button class="mini-btn" style="background:#dc2626;" data-tpl="boss">5 Boss Chaos</button>
+        <button class="mini-btn" style="background:#16a34a;" data-tpl="natal">Promo Natal</button>
+      </div>
+      <div class="room-row" style="margin-bottom:10px;">
+        <input id="admReelPrompt" type="text" maxlength="80" value="BRO, PENASARAN GAME APA NIH?!" placeholder="Tulis teks hook / prompt video..." style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid #38bdf8;border-radius:9px;padding:7px 10px;color:#fff;font-size:12px;font-weight:700;outline:none;" />
+        <button id="admReelBtn" class="mini-btn" style="background:#9333ea;">🎬 REKAM 10s</button>
+      </div>
+      <div id="reelOverlayText" class="hidden"></div>
       <div class="start-actions">
         <button id="admViewFb" class="btn-lb" style="border-color:#f472b6;color:#fbcfe8;">💬 SARAN</button>
         <button id="admResetLb" class="btn-lb" style="border-color:#ef4444;color:#fca5a5;">🗑 RESET LB</button>
@@ -346,6 +357,6 @@
     </div>
   </div>
 
-  <script type="module" src="game.js?v=2.3.1"></script>
+  <script type="module" src="game.js?v=2.4.0"></script>
 </body>
 </html>

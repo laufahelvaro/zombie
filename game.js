@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.3.1';
+const GAME_VERSION = '2.4.0';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
 const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
 const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
@@ -1353,6 +1353,59 @@ document.getElementById('admSendMsg').onclick = async () => {
   document.getElementById('admMsgInput').value = '';
   document.getElementById('announceText').textContent = txt;
   const ab = document.getElementById('announceBanner'); ab.classList.remove('hidden'); setTimeout(() => ab.classList.add('hidden'), 8000);
+};
+
+// ================= ADMIN AUTO-REEL VIDEO GENERATOR (Canvas + MediaRecorder!) =================
+const REEL_TEMPLATES = {
+  hook:  { text: 'BRO, PENASARAN GAME APA NIH?!', map: 'natal', bosses: 0, weap: 13 },
+  boss:  { text: 'SPAWN 5 BOSS SEKALIGUS!!', map: 'kota', bosses: 5, weap: 5 },
+  natal: { text: 'SPESIAL NATAL • KODE: NATAL2026', map: 'natal', bosses: 1, weap: 11 },
+};
+let selectedTpl = 'hook';
+document.querySelectorAll('[data-tpl]').forEach((b) => {
+  b.onclick = () => {
+    selectedTpl = b.dataset.tpl;
+    document.getElementById('admReelPrompt').value = REEL_TEMPLATES[selectedTpl].text;
+    showPop(`Template: ${b.textContent}`, '#38bdf8');
+  };
+});
+document.getElementById('admReelBtn').onclick = () => {
+  if (!isAdmin()) return;
+  if (!window.MediaRecorder || !canvas.captureStream) {
+    showPop('⚠ Browser tidak support auto-record!', '#fb7185');
+    return;
+  }
+  const tpl = REEL_TEMPLATES[selectedTpl] || REEL_TEMPLATES.hook;
+  const hookText = (document.getElementById('admReelPrompt').value || tpl.text).trim();
+  adminOverlay.classList.add('hidden');
+  applyMap(tpl.map);
+  resetGame();
+  // Give awesome showcase weapon temporarily
+  owned[tpl.weap] = true; selectWeapon(tpl.weap);
+  for (let i = 0; i < (tpl.bosses || 1); i++) spawnZombie('boss');
+  for (let i = 0; i < 6; i++) spawnZombie(i % 2 === 0 ? 'runner' : 'walker');
+
+  const recOverlay = document.getElementById('reelOverlayText');
+  recOverlay.style.cssText = 'position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:99;padding:8px 18px;border-radius:12px;background:rgba(0,0,0,0.65);border:2px solid #fde047;color:#fef08a;font-size:18px;font-weight:900;text-align:center;pointer-events:none;';
+  recOverlay.textContent = hookText;
+  recOverlay.classList.remove('hidden');
+
+  const stream = canvas.captureStream(30);
+  const chunks = [];
+  const recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = () => {
+    recOverlay.classList.add('hidden');
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `deadline-fps-${selectedTpl}.webm`;
+    a.click();
+    showPop('✓ Video tersimpan (.webm)! Tinggal isi voice!', '#4ade80');
+  };
+  recorder.start();
+  showPop('🔴 Merekam 10 detik... Tunjukkan aksimu!', '#f87171');
+  setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 10000);
 };
 document.getElementById('admResetLb').onclick = async () => {
   if (!isAdmin() || !confirm('Reset semua Leaderboard?')) return;
