@@ -1,4 +1,4 @@
 {
-  "version": "1.4.7",
-  "notes": "👑 v1.4.7: Admin Panel Global SYNC — Gift +$1,000 ke SEMUA pemain, Spawn Boss ke SEMUA match, Pengumuman Global muncul di atas semua menu!"
+  "version": "2.0.1",
+  "notes": "🔧 v2.0.1: Fix total bug layar kebalik gara-gara modulo sudut auto-aim (tetap ngunci mulus 360° tanpa pernah loncat 180°!)."
 }

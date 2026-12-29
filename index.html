@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
-  <title>Deadline FPS — 3D Zombie Wave</title>
-  <link rel="stylesheet" href="style.css?v=1.4.7" />
+  <title>Deadline FPS v2.0 — 3D Zombie Wave</title>
+  <link rel="stylesheet" href="style.css?v=2.0.1" />
   <script type="importmap">
     {
       "imports": {
@@ -39,20 +39,19 @@
   <!-- Start Screen -->
   <div id="startOverlay" class="overlay">
     <div class="panel">
-      <div class="badge">3D FIRST-PERSON SHOOTER</div>
+      <div class="badge">3D FIRST-PERSON SHOOTER • v2.0</div>
       <h1>DEADLINE <span>FPS</span></h1>
-      <p>Bertahan dari gelombang <strong>Zombie</strong> di kota terbengkalai! Bisa main pakai <strong>Laptop tanpa mouse</strong>, <strong>Mouse FPS</strong>, maupun <strong>HP</strong>.</p>
+      <p>14 Senjata 3D, Gacha Crate, <strong>Dash &amp; Jump</strong>, Molotov &amp; Turret, 7 Variasi Zombie + Boss, 4 Map Realistis, &amp; Mabar Sync!</p>
       <div class="ctrl-grid">
         <div><kbd>WASD</kbd> Jalan</div>
-        <div><kbd>← / →</kbd> Putar Kamera</div>
-        <div><kbd>Space / Klik</kbd> Tembak</div>
-        <div><kbd>R</kbd> Reload</div>
-        <div><kbd>G</kbd> Granat</div>
-        <div><kbd>1 / 2 / 3</kbd> Ganti Senjata</div>
+        <div><kbd>← / →</kbd> Kamera</div>
+        <div><kbd>Klik / F</kbd> Tembak</div>
+        <div><kbd>Space</kbd> Jump</div>
+        <div><kbd>Shift</kbd> Dash</div>
+        <div><kbd>G / M / T</kbd> Granat / Molotov / Turret</div>
       </div>
       <div class="hi-row">Best Wave: <strong id="startWave">1</strong> • Best Score: <strong id="startScore">0</strong></div>
 
-      <!-- Akun (Nickname + Sandi) & Mabar Room -->
       <div class="online-box">
         <div class="auth-row">
           <input id="nickInput" type="text" maxlength="16" placeholder="Username / Nickname" />
@@ -79,12 +78,12 @@
     </div>
   </div>
 
-  <!-- Pre-Game Lobby & Gear Shop -->
+  <!-- Pre-Game Lobby, Shop & Gacha -->
   <div id="lobbyOverlay" class="overlay hidden">
     <div class="panel lobby-panel">
       <div class="lobby-head">
         <div>
-          <div class="badge">LOBBY PERSIAPAN</div>
+          <div class="badge">LOBBY PERSIAPAN • v2.0</div>
           <h2 id="lobbyTitle">SELAMAT DATANG</h2>
         </div>
         <div class="lobby-wallet">
@@ -95,7 +94,6 @@
 
       <div id="lobbyMates" class="lobby-mates hidden"></div>
 
-      <!-- Pilih Map / Arena -->
       <div class="shop-section-title">🗺 PILIH MAP / ARENA</div>
       <div class="map-row">
         <button class="map-btn active" id="mapNatal" data-map="natal">🎄 NATAL</button>
@@ -104,15 +102,21 @@
         <button class="map-btn" id="mapHutan" data-map="hutan">🌲 HUTAN</button>
       </div>
 
-      <!-- Redeem Code -->
+      <div class="shop-section-title">🎲 GACHA CRATE (Hadiah Cash, Item &amp; Senjata Langka!)</div>
+      <div class="gacha-row">
+        <button id="gachaNormal" class="shop-btn" style="flex:1;padding:9px;background:#0284c7;">📦 Crate Biasa ($1,500)</button>
+        <button id="gachaElite" class="shop-btn" style="flex:1;padding:9px;background:#a855f7;">💎 Crate Elite ($6,000)</button>
+      </div>
+      <div id="gachaStatus" class="room-status" style="margin-bottom:6px;">Buka crate buat kesempatan dapet PLASMA, RAILGUN, atau GOLDEN OMEGA!</div>
+
       <div class="shop-section-title">🎁 REDEEM CODE</div>
       <div class="room-row" style="margin-bottom:4px;">
-        <input id="codeInput" type="text" maxlength="20" placeholder="Masukkan kode (mis. DEADLINE130)" style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid rgba(255,255,255,0.22);border-radius:9px;padding:7px 10px;color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;outline:none;" />
+        <input id="codeInput" type="text" maxlength="20" placeholder="Masukkan kode (mis. NATAL2026)" style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid rgba(255,255,255,0.22);border-radius:9px;padding:7px 10px;color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;outline:none;" />
         <button id="redeemBtn" class="mini-btn green-b">KLAIM</button>
       </div>
-      <div id="codeStatus" class="room-status" style="margin-bottom:6px;">Coba kode: NATAL2026 • DEADLINE130 • BOSSUPDATE</div>
+      <div id="codeStatus" class="room-status" style="margin-bottom:6px;">Kode: NATAL2026 • UPDATE200 • DEADLINE130 • BOSSUPDATE</div>
 
-      <div class="shop-section-title">🛒 TOKO PERLENGKAPAN (Permanen di Akun)</div>
+      <div class="shop-section-title">🛒 TOKO SENJATA (14 SENJATA) &amp; PERLENGKAPAN</div>
       <div id="lobbyShop" class="shop-grid"></div>
 
       <div class="start-actions" style="margin-top:14px;">
@@ -124,16 +128,30 @@
     </div>
   </div>
 
+  <!-- Pause Menu (in-match) -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="panel">
+      <div class="badge">GAME PAUSED</div>
+      <h2 style="margin-bottom:14px;">⏸ JEDA</h2>
+      <div class="pause-actions">
+        <button id="pResumeBtn" class="btn-start" style="background:linear-gradient(135deg,#22c55e,#15803d);">▶ LANJUTKAN</button>
+        <button id="pRestartBtn" class="btn-start" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);">↺ RESTART</button>
+        <button id="pHomeBtn" class="btn-start" style="background:linear-gradient(135deg,#f59e0b,#b45309);">🏠 HOME (Lobby &amp; Shop)</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Panel Modal (Only visible for account: soru2) -->
   <div id="adminOverlay" class="overlay hidden">
     <div class="panel">
       <div class="badge" style="color:#fde047;border-color:#f59e0b;background:rgba(245,158,11,0.2);">👑 ADMIN PANEL — SORU2</div>
       <h2 style="margin-bottom:12px;">KONTROL OWNER</h2>
-      <div class="shop-grid" style="margin-bottom:12px;">
-        <button id="admCash" class="shop-btn" style="padding:10px;background:#16a34a;">💰 +$10K (Sendiri)</button>
-        <button id="admGiftAll" class="shop-btn" style="padding:10px;background:#10b981;">🎁 +$1K ke SEMUA</button>
-        <button id="admAll" class="shop-btn" style="padding:10px;background:#0284c7;">🔫 Unlock Semua + Max Armor</button>
-        <button id="admBoss" class="shop-btn" style="padding:10px;background:#dc2626;">⚠ Spawn Boss (SEMUA)</button>
+      <div class="shop-grid" style="margin-bottom:10px;">
+        <button id="admCash" class="shop-btn" style="padding:10px;background:#16a34a;">💰 +$25K (Sendiri)</button>
+        <button id="admGiftAll" class="shop-btn" style="padding:10px;background:#10b981;">🎁 +$2K ke SEMUA</button>
+        <button id="admAll" class="shop-btn" style="padding:10px;background:#0284c7;">🔫 Unlock 14 Senjata + Max</button>
+        <button id="admBoss" class="shop-btn" style="padding:10px;background:#dc2626;">⚠ Spawn 1 Boss (SEMUA)</button>
+        <button id="admBoss5" class="shop-btn" style="padding:10px;background:#991b1b;">🔥🔥 Spawn 5 BOSS!</button>
         <button id="admWave" class="shop-btn" style="padding:10px;background:#7c3aed;">⏭ Skip +1 Wave</button>
         <button id="admHeal" class="shop-btn" style="padding:10px;background:#059669;">💚 Heal Full</button>
         <button id="admEvent" class="shop-btn" style="padding:10px;background:#d97706;">🔥 Event 2x Cash (5m)</button>
@@ -173,10 +191,10 @@
       <div class="stat"><span class="l">CASH</span><span class="v green" id="cashText">$0</span></div>
       <div class="stat"><span class="l">SCORE</span><span class="v gold" id="scoreText">0</span></div>
       <button id="autoBtn" class="stat toggle-on"><span class="l">AUTO AIM</span><span class="v green" id="autoText">ON</span></button>
-      <button id="hudLobbyBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#fde047;"><span class="l">SHOP</span><span class="v gold">LOBBY</span></button>
       <button id="muteBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#38bdf8;"><span class="l">MUSIK</span><span class="v green" id="muteText">ON</span></button>
       <button id="hudEditBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#a78bfa;"><span class="l">ATUR</span><span class="v" style="color:#c4b5fd;">⚙ HUD</span></button>
       <button id="hudAdminBtn" class="stat hidden" style="cursor:pointer;pointer-events:auto;border-color:#f59e0b;"><span class="l">OWNER</span><span class="v gold">👑</span></button>
+      <button id="pauseBtn" class="stat" style="cursor:pointer;pointer-events:auto;border-color:#fde047;"><span class="l">MENU</span><span class="v gold">⏸</span></button>
     </div>
     <div id="teamHud"></div>
 
@@ -196,33 +214,33 @@
     <div id="popMsg" class="hidden">HEADSHOT!</div>
     <div id="rearWarn" class="hidden">⚠ ZOMBIE DI BELAKANG!</div>
 
-    <!-- Bottom Status & Weapons -->
+    <!-- Bottom Status -->
     <div class="bottom-bar">
       <div class="hp-wrap">
         <div class="hp-lbl">HP <span id="hpText">100</span></div>
         <div class="hp-track"><div id="hpFill"></div></div>
       </div>
       <div class="weap-row">
-        <button class="w-btn active" id="w1">[1] PISTOL</button>
-        <button class="w-btn" id="w2">[2] SMG ($250)</button>
-        <button class="w-btn" id="w3">[3] SHOTGUN ($500)</button>
-        <button class="w-btn" id="w4">[4] RIFLE ($950)</button>
-        <button class="w-btn" id="w5">[5] SNIPER ($1600)</button>
-        <button class="w-btn" id="w6">[6] MINIGUN ($2800)</button>
-        <button class="w-btn heal" id="buyHeal">MEDKIT ($150)</button>
+        <button class="w-btn" id="prevWeap">◀</button>
+        <div id="curWeapLbl" class="w-btn active" style="min-width:128px;text-align:center;">PISTOL</div>
+        <button class="w-btn" id="nextWeap">▶</button>
+        <button class="w-btn heal" id="buyHeal">+HP ($250)</button>
       </div>
       <div class="ammo-box">
         <div id="ammoText">12 / 12</div>
-        <div id="grenText">💣 <span id="grenCount">2</span> [G]</div>
+        <div id="grenText">💣<span id="grenCount">2</span> 🔥<span id="molCount">1</span> 🤖<span id="turCount">0</span></div>
       </div>
     </div>
 
-    <!-- Mobile / Touch Controls (draggable & resizable via HUD Editor!) -->
+    <!-- Mobile / Touch Controls (all draggable & resizable!) -->
     <div id="mobileUI" class="hidden">
       <div id="joyBase" class="hud-ctrl" data-ctrl="joy"><div id="joyKnob"></div></div>
       <button id="mFire" class="m-btn fire hud-ctrl" data-ctrl="fire">FIRE</button>
       <button id="mReload" class="m-btn reload hud-ctrl" data-ctrl="reload">R</button>
       <button id="mGren" class="m-btn gren hud-ctrl" data-ctrl="gren">💣</button>
+      <button id="mMol" class="m-btn mol hud-ctrl" data-ctrl="mol">🔥</button>
+      <button id="mDash" class="m-btn dash hud-ctrl" data-ctrl="dash">DASH</button>
+      <button id="mJump" class="m-btn jump hud-ctrl" data-ctrl="jump">JUMP</button>
     </div>
 
     <!-- Custom HUD Layout Editor Bar -->
@@ -250,11 +268,11 @@
       </div>
       <div class="start-actions">
         <button id="retryBtn" class="btn-start">MAIN LAGI</button>
-        <button id="toLobbyBtn" class="btn-lb">🛒 LOBBY</button>
+        <button id="toLobbyBtn" class="btn-lb">🏠 LOBBY</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="game.js?v=1.4.7"></script>
+  <script type="module" src="game.js?v=2.0.1"></script>
 </body>
 </html>

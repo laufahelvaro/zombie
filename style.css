@@ -186,8 +186,14 @@ kbd {
   transform-origin: center center;
 }
 .m-btn.fire   { right: 24px; bottom: 96px; background: linear-gradient(135deg, #ef4444, #991b1b); width: 82px; height: 82px; font-size: 14px; }
-.m-btn.reload { right: 118px; bottom: 108px; background: linear-gradient(135deg, #38bdf8, #0369a1); width: 64px; height: 64px; }
-.m-btn.gren   { right: 34px; bottom: 192px; background: linear-gradient(135deg, #facc15, #b45309); width: 64px; height: 64px; }
+.m-btn.reload { right: 118px; bottom: 108px; background: linear-gradient(135deg, #38bdf8, #0369a1); width: 58px; height: 58px; }
+.m-btn.gren   { right: 34px; bottom: 192px; background: linear-gradient(135deg, #facc15, #b45309); width: 58px; height: 58px; }
+.m-btn.mol    { right: 104px; bottom: 180px; background: linear-gradient(135deg, #f97316, #9a3412); width: 56px; height: 56px; }
+.m-btn.dash   { right: 186px; bottom: 100px; background: linear-gradient(135deg, #a855f7, #6d28d9); width: 62px; height: 62px; font-size: 11px; }
+.m-btn.jump   { right: 24px; bottom: 262px; background: linear-gradient(135deg, #22c55e, #15803d); width: 60px; height: 60px; font-size: 11px; }
+
+.gacha-row { display: flex; gap: 8px; margin-bottom: 5px; }
+.pause-actions { display: flex; flex-direction: column; gap: 10px; }
 
 /* HUD Editor Visuals */
 body.editing-hud #mobileUI { z-index: 55; }
