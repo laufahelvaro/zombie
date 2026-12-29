@@ -1,4 +1,4 @@
 {
-  "version": "2.0.4",
-  "notes": "⚖ v2.0.4: Nerf & balance Auto-Aim biar seru (tracking lebih halus, jarak auto-tembak 19m, dan ada spread natural!)."
+  "version": "2.0.6",
+  "notes": "💨 v2.0.6: Dash sekarang ngikutin arah Analog / WASD (mundur/kiri/kanan/maju), bukan cuma lurus ke kamera!"
 }

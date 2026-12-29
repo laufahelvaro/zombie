@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.0.4';
+const GAME_VERSION = '2.0.6';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -454,6 +454,25 @@ let pendingGlobalBoss = false;
 const zombies = [], fx = [], powerups = [], acidShots = [], firePools = [], turrets = [];
 const remotePlayers = {};
 
+// 3 Tactical Turret Pads in every map (walk onto one while holding a Turret to auto-deploy!)
+const turretPads = [];
+[[0, -10], [-14, 10], [14, 10]].forEach(([tx, tz]) => {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.3, 1.9, 20),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(tx, 0.08, tz);
+  scene.add(ring);
+  const disc = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.25, 1.4, 0.16, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0284c7, emissiveIntensity: 0.25 })
+  );
+  disc.position.set(tx, 0.08, tz);
+  scene.add(disc);
+  turretPads.push({ x: tx, z: tz, ring, disc, occupied: false });
+});
+
 // ================= 7 ZOMBIE VARIATIONS =================
 const Z_TYPES = {
   walker:   { hp: 64,  spd: 4.2, dmg: 14, rwd: 28,  sc: 1.0,  skin: 0x65a30d, cloth: 0x374151, eye: 0xfde047 },
@@ -596,7 +615,13 @@ function triggerDash() {
   if (mode !== 'playing' || dashCd > 0) return;
   dashCd = 2.0; dashTime = 0.22;
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  dashDir.copy(fwd);
+  const rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const moveF = ((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0)) - joyVec.z;
+  const moveR = ((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0)) + joyVec.x;
+  const dir = new THREE.Vector3().addScaledVector(fwd, moveF).addScaledVector(rgt, moveR);
+  if (dir.lengthSq() > 0.01) dir.normalize();
+  else dir.copy(fwd);
+  dashDir.copy(dir);
   sfx(340, 0.16, 'sawtooth', 0.09, 760);
   showPop('💨 DASH!', '#c4b5fd');
 }
@@ -624,7 +649,7 @@ function throwMolotov() {
   firePools.push({ mesh: pool, pos: fp, life: 5.0, tick: 0 });
   showPop('🔥 MOLOTOV!', '#fb923c'); updateHUD();
 }
-function placeTurret() {
+function placeTurret(atPos = null, pad = null) {
   if (turretStock <= 0 || mode !== 'playing') return;
   turretStock -= 1;
   const tg = new THREE.Group();
@@ -635,10 +660,11 @@ function placeTurret() {
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
   bar.rotation.x = Math.PI / 2; bar.position.set(0, 1.45, -0.65);
   tg.add(base, head, bar);
-  tg.position.set(px - Math.sin(yaw) * 3, 0, pz - Math.cos(yaw) * 3);
+  tg.position.set(atPos ? atPos.x : px - Math.sin(yaw) * 3, 0, atPos ? atPos.z : pz - Math.cos(yaw) * 3);
   scene.add(tg);
-  turrets.push({ mesh: tg, life: 18, cd: 0.25 });
-  showPop('🤖 TURRET AKTIF (18s)!', '#38bdf8'); updateHUD();
+  if (pad) pad.occupied = true;
+  turrets.push({ mesh: tg, life: 22, cd: 0.25, pad });
+  showPop('🤖 TURRET AKTIF (22s)!', '#38bdf8'); updateHUD();
 }
 
 function damageZombie(z, idx, dmg, isHead) {
@@ -963,6 +989,7 @@ function openLobby() {
 
 function resetGame() {
   [zombies, fx, powerups, acidShots, firePools, turrets].forEach((arr) => { arr.forEach((o) => scene.remove(o.mesh)); arr.length = 0; });
+  turretPads.forEach((p) => { p.occupied = false; });
   activeBoss = null; rapidTimer = 0; shieldTimer = 0;
   document.getElementById('bossBarWrap').classList.add('hidden');
   applyMap(profile.mapId || 'natal');
@@ -1216,7 +1243,7 @@ bindHold('mDash', triggerDash);
 bindHold('mJump', triggerJump);
 
 // Custom HUD Editor (All 7 touch controls draggable & resizable!)
-const HUD_KEY = 'deadline_hud_layout_v2';
+const HUD_KEY = 'deadline_hud_layout_v3';
 const hudCtrlMap = {
   joy:    { el: joyBase, name: 'Analog' },
   fire:   { el: document.getElementById('mFire'),   name: 'FIRE' },
@@ -1418,6 +1445,16 @@ function animate() {
     }
     if (fp.life <= 0) { scene.remove(fp.mesh); firePools.splice(i, 1); }
   }
+  // Turret Pads: pulse cyan when player has turret stock & auto-deploy when stepped on!
+  turretPads.forEach((pad) => {
+    const canPlace = !pad.occupied && turretStock > 0;
+    pad.ring.material.color.setHex(pad.occupied ? 0x4ade80 : (canPlace ? 0xfde047 : 0x38bdf8));
+    pad.ring.material.opacity = canPlace ? (0.55 + Math.sin(t * 6) * 0.35) : 0.35;
+    if (canPlace && Math.hypot(px - pad.x, pz - pad.z) < 2.8) {
+      placeTurret({ x: pad.x, z: pad.z }, pad);
+    }
+  });
+
   for (let i = turrets.length - 1; i >= 0; i--) {
     const tr = turrets[i]; tr.life -= dt; tr.cd -= dt;
     if (tr.cd <= 0 && zombies.length > 0) {
@@ -1426,7 +1463,7 @@ function animate() {
       zombies.forEach((z) => { const d = z.mesh.position.distanceTo(tr.mesh.position); if (d < bd) { bd = d; nr = z; } });
       if (bd < 26) { tr.mesh.lookAt(nr.mesh.position.x, 1.4, nr.mesh.position.z); spawnSpark(nr.mesh.position.clone().setY(1.8), 0x38bdf8, 3); damageZombie(nr, zombies.indexOf(nr), 26, false); }
     }
-    if (tr.life <= 0) { scene.remove(tr.mesh); turrets.splice(i, 1); }
+    if (tr.life <= 0) { if (tr.pad) tr.pad.occupied = false; scene.remove(tr.mesh); turrets.splice(i, 1); }
   }
   for (let i = powerups.length - 1; i >= 0; i--) {
     const p = powerups[i]; p.life -= dt; p.mesh.rotation.y += dt * 3;

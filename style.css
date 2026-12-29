@@ -166,31 +166,32 @@ kbd {
 #ammoText { font-size: 24px; font-weight: 900; color: #fef08a; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
 #grenText { font-size: 12px; font-weight: 800; color: #cbd5e1; }
 
-/* Mobile controls (individually positioned for Custom HUD Editor!) */
+/* Mobile controls: sleek SEMI-CIRCLE ARC around FIRE in bottom-left corner (auto-fit, never clipped!) */
 #mobileUI { position: fixed; inset: 0; pointer-events: none; z-index: 26; }
 #joyBase {
-  position: fixed; left: 26px; bottom: 92px; width: 112px; height: 112px;
+  position: fixed; right: 26px; bottom: 88px; width: 108px; height: 108px;
   border-radius: 50%; background: rgba(15, 15, 22, 0.45);
   border: 2.5px solid rgba(255, 255, 255, 0.45); pointer-events: auto; touch-action: none;
   transform-origin: center center;
 }
 #joyKnob {
-  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+  position: absolute; left: 50%; top: 50%; width: 44px; height: 44px;
   transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle, #f87171, #b91c1c);
 }
 .m-btn {
   position: fixed; border-radius: 50%;
-  border: 2.5px solid rgba(255,255,255,0.45); color: #fff; font-weight: 900; font-size: 13px;
-  touch-action: none; pointer-events: auto; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  border: 2.5px solid rgba(255,255,255,0.45); color: #fff; font-weight: 900; font-size: 12px;
+  touch-action: none; pointer-events: auto; box-shadow: 0 8px 18px rgba(0,0,0,0.5);
   transform-origin: center center;
 }
-.m-btn.fire   { right: 24px; bottom: 96px; background: linear-gradient(135deg, #ef4444, #991b1b); width: 82px; height: 82px; font-size: 14px; }
-.m-btn.reload { right: 118px; bottom: 108px; background: linear-gradient(135deg, #38bdf8, #0369a1); width: 58px; height: 58px; }
-.m-btn.gren   { right: 34px; bottom: 192px; background: linear-gradient(135deg, #facc15, #b45309); width: 58px; height: 58px; }
-.m-btn.mol    { right: 104px; bottom: 180px; background: linear-gradient(135deg, #f97316, #9a3412); width: 56px; height: 56px; }
-.m-btn.dash   { right: 186px; bottom: 100px; background: linear-gradient(135deg, #a855f7, #6d28d9); width: 62px; height: 62px; font-size: 11px; }
-.m-btn.jump   { right: 24px; bottom: 262px; background: linear-gradient(135deg, #22c55e, #15803d); width: 60px; height: 60px; font-size: 11px; }
+/* FIRE centered at bottom-left, surrounded by 5 buttons in a clean semi-circle arc! */
+.m-btn.fire   { left: 22px;  bottom: 92px;  background: linear-gradient(135deg, #ef4444, #991b1b); width: 72px; height: 72px; font-size: 13px; }
+.m-btn.jump   { left: 16px;  bottom: 180px; background: linear-gradient(135deg, #22c55e, #15803d); width: 48px; height: 48px; font-size: 10px; }
+.m-btn.dash   { left: 72px;  bottom: 170px; background: linear-gradient(135deg, #a855f7, #6d28d9); width: 48px; height: 48px; font-size: 10px; }
+.m-btn.gren   { left: 108px; bottom: 130px; background: linear-gradient(135deg, #facc15, #b45309); width: 48px; height: 48px; font-size: 16px; }
+.m-btn.mol    { left: 108px; bottom: 76px;  background: linear-gradient(135deg, #f97316, #9a3412); width: 48px; height: 48px; font-size: 16px; }
+.m-btn.reload { left: 66px;  bottom: 34px;  background: linear-gradient(135deg, #38bdf8, #0369a1); width: 48px; height: 48px; font-size: 13px; }
 
 .gacha-row { display: flex; gap: 8px; margin-bottom: 5px; }
 .pause-actions { display: flex; flex-direction: column; gap: 10px; }
