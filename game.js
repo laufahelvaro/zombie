@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.2.2';
+const GAME_VERSION = '2.2.4';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
-const FOLLOW_URL = 'https://www.tiktok.com/@laufahelvaro';
-const IG_URL = 'https://www.instagram.com/laufahelvaro/';
+const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
+const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
