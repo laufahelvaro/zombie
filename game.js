@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.0.6';
+const GAME_VERSION = '2.0.7';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -1243,7 +1243,7 @@ bindHold('mDash', triggerDash);
 bindHold('mJump', triggerJump);
 
 // Custom HUD Editor (All 7 touch controls draggable & resizable!)
-const HUD_KEY = 'deadline_hud_layout_v3';
+const HUD_KEY = 'deadline_hud_layout_v4';
 const hudCtrlMap = {
   joy:    { el: joyBase, name: 'Analog' },
   fire:   { el: document.getElementById('mFire'),   name: 'FIRE' },

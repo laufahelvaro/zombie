@@ -1,4 +1,4 @@
 {
-  "version": "2.0.6",
-  "notes": "💨 v2.0.6: Dash sekarang ngikutin arah Analog / WASD (mundur/kiri/kanan/maju), bukan cuma lurus ke kamera!"
+  "version": "2.0.7",
+  "notes": "🔧 v2.0.7: Posisi Analog dibalikin ke KIRI bawah & tombol setengah lingkaran FIRE di KANAN bawah!"
 }
