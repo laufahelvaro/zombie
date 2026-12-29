@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.0.1';
+const GAME_VERSION = '2.0.2';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -447,7 +447,7 @@ let grenades = 2, molotovs = 1, turretStock = 0;
 let owned = { 0: true };
 let wIdx = 0, ammo = WEAPONS[0].mag, reloading = 0, fireCd = 0, recoil = 0, shake = 0;
 let dashCd = 0, dashTime = 0, dashDir = new THREE.Vector3();
-let autoAim = true, activeBoss = null, rapidTimer = 0, shieldTimer = 0;
+let autoAim = true, lockedZombie = null, activeBoss = null, rapidTimer = 0, shieldTimer = 0;
 let editingHud = false, hudPrevMode = 'lobby';
 let pendingGlobalBoss = false;
 
@@ -676,7 +676,21 @@ function fireWeapon() {
   sfx(w.id >= 9 ? 420 : (w.id === 2 || w.id === 8 ? 150 : 280), 0.1, 'sawtooth', 0.08, 65);
 
   for (let p = 0; p < w.pellets; p++) {
-    raycaster.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * w.spread * 2, (Math.random() - 0.5) * w.spread * 2), camera);
+    if (autoAim && lockedZombie && zombies.includes(lockedZombie) && document.pointerLockElement !== canvas) {
+      // Direct 3D lock-on so auto-aim hits accurately every time (including crawlers & bosses!)
+      const aimY = lockedZombie.type === 'boss' ? 3.8 : lockedZombie.type === 'crawler' ? 1.25 : 2.15;
+      const targetPos = new THREE.Vector3(lockedZombie.mesh.position.x, aimY, lockedZombie.mesh.position.z);
+      const dir = targetPos.sub(camera.position).normalize();
+      if (w.spread > 0) {
+        dir.x += (Math.random() - 0.5) * w.spread;
+        dir.y += (Math.random() - 0.5) * w.spread;
+        dir.z += (Math.random() - 0.5) * w.spread;
+        dir.normalize();
+      }
+      raycaster.set(camera.position, dir);
+    } else {
+      raycaster.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * w.spread * 2, (Math.random() - 0.5) * w.spread * 2), camera);
+    }
     const hits = raycaster.intersectObjects(zombies.map((z) => z.mesh), true);
     if (hits.length > 0) {
       const hit = hits[0], z = hit.object.userData.zombie;
@@ -1274,17 +1288,23 @@ function animate() {
 
   if (keys.ArrowLeft) yaw += dt * 2.2;
   if (keys.ArrowRight) yaw -= dt * 2.2;
+  lockedZombie = null;
   if (autoAim && zombies.length > 0 && document.pointerLockElement !== canvas) {
     let nr = zombies[0], bd = Infinity;
     zombies.forEach((z) => { const d = Math.hypot(z.mesh.position.x - px, z.mesh.position.z - pz); if (d < bd) { bd = d; nr = z; } });
-    const ty = Math.atan2(-(nr.mesh.position.x - px), -(nr.mesh.position.z - pz));
+    lockedZombie = nr;
+    const dx = nr.mesh.position.x - px, dz = nr.mesh.position.z - pz;
+    const dist = Math.max(0.1, Math.hypot(dx, dz));
+    const ty = Math.atan2(-dx, -dz);
+    const aimY = nr.type === 'boss' ? 3.8 : nr.type === 'crawler' ? 1.25 : 2.15;
+    const tp = Math.max(-0.5, Math.min(0.4, Math.atan2(aimY - (2.55 + py), dist)));
     let diff = ty - yaw;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
-    yaw += diff * Math.min(1, dt * 6.5);
+    yaw += diff * Math.min(1, dt * 9.0);
     while (yaw > Math.PI) yaw -= Math.PI * 2;
     while (yaw < -Math.PI) yaw += Math.PI * 2;
-    pitch += (0 - pitch) * Math.min(1, dt * 5);
+    pitch += (tp - pitch) * Math.min(1, dt * 9.0);
   }
 
   // Movement + Dash + Jump
@@ -1300,11 +1320,18 @@ function animate() {
   }
   if (!grounded) { vy -= 28 * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } }
 
+  // Update camera BEFORE firing so raycast always matches what's on screen!
+  camera.position.set(px, 2.55 + py, pz);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+  camera.updateMatrixWorld();
+
   fireCd = Math.max(0, fireCd - dt); rapidTimer = Math.max(0, rapidTimer - dt); shieldTimer = Math.max(0, shieldTimer - dt);
   recoil = Math.max(0, recoil - dt * 1.1); shake = Math.max(0, shake - dt * 1.6);
   muzzleFlash.material.opacity = Math.max(0, muzzleFlash.material.opacity - dt * 18);
   if (reloading > 0) { reloading -= dt; if (reloading <= 0) { reloading = 0; ammo = WEAPONS[wIdx].mag; updateHUD(); } }
-  if (firing || (autoAim && zombies.length > 0)) fireWeapon();
+  if (firing || (autoAim && lockedZombie)) fireWeapon();
 
   // Wave spawn (Host or Solo only!)
   if (isRoomHost || !roomCode) {
