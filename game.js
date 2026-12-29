@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.0.3';
+const GAME_VERSION = '2.0.4';
 async function checkForUpdate() {
   try {
     const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -677,16 +677,15 @@ function fireWeapon() {
 
   for (let p = 0; p < w.pellets; p++) {
     if (autoAim && lockedZombie && zombies.includes(lockedZombie) && document.pointerLockElement !== canvas) {
-      // Direct 3D lock-on so auto-aim hits accurately every time (including crawlers & bosses!)
-      const aimY = lockedZombie.type === 'boss' ? 3.8 : lockedZombie.type === 'crawler' ? 1.25 : 2.15;
+      // Balanced auto-aim: hits reliably with natural spread (no instant aimbot!)
+      const aimY = lockedZombie.type === 'boss' ? 3.4 : lockedZombie.type === 'crawler' ? 1.15 : 1.85;
       const targetPos = new THREE.Vector3(lockedZombie.mesh.position.x, aimY, lockedZombie.mesh.position.z);
       const dir = targetPos.sub(camera.position).normalize();
-      if (w.spread > 0) {
-        dir.x += (Math.random() - 0.5) * w.spread;
-        dir.y += (Math.random() - 0.5) * w.spread;
-        dir.z += (Math.random() - 0.5) * w.spread;
-        dir.normalize();
-      }
+      const sp = w.spread + 0.026;
+      dir.x += (Math.random() - 0.5) * sp;
+      dir.y += (Math.random() - 0.5) * sp;
+      dir.z += (Math.random() - 0.5) * sp;
+      dir.normalize();
       raycaster.set(camera.position, dir);
     } else {
       raycaster.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * w.spread * 2, (Math.random() - 0.5) * w.spread * 2), camera);
@@ -1305,10 +1304,10 @@ function animate() {
     let diff = ty - yaw;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
-    yaw += diff * Math.min(1, dt * 9.0);
+    yaw += diff * Math.min(1, dt * 4.2);
     while (yaw > Math.PI) yaw -= Math.PI * 2;
     while (yaw < -Math.PI) yaw += Math.PI * 2;
-    pitch += (tp - pitch) * Math.min(1, dt * 9.0);
+    pitch += (tp - pitch) * Math.min(1, dt * 4.5);
   }
 
   // Movement + Dash + Jump
@@ -1334,7 +1333,8 @@ function animate() {
   recoil = Math.max(0, recoil - dt * 1.1); shake = Math.max(0, shake - dt * 1.6);
   muzzleFlash.material.opacity = Math.max(0, muzzleFlash.material.opacity - dt * 18);
   if (reloading > 0) { reloading -= dt; if (reloading <= 0) { reloading = 0; ammo = WEAPONS[wIdx].mag; updateHUD(); } }
-  if (firing || (autoAim && lockedZombie)) fireWeapon();
+  const autoDist = lockedZombie ? Math.hypot(lockedZombie.mesh.position.x - px, lockedZombie.mesh.position.z - pz) : 999;
+  if (firing || (autoAim && lockedZombie && autoDist < 19)) fireWeapon();
 
   // Wave spawn (Host or Solo only!)
   if (isRoomHost || !roomCode) {

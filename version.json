@@ -1,4 +1,4 @@
 {
-  "version": "2.0.3",
-  "notes": "🔧 v2.0.3: Fix layar miring (reset roll kamera z=0 setelah keluar dari Lobby)!"
+  "version": "2.0.4",
+  "notes": "⚖ v2.0.4: Nerf & balance Auto-Aim biar seru (tracking lebih halus, jarak auto-tembak 19m, dan ada spread natural!)."
 }
