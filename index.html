@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#b91c1c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="manifest.json?v=2.5.1" />
-  <link rel="icon" type="image/png" href="icon.png?v=2.5.1" />
-  <link rel="apple-touch-icon" href="icon.png?v=2.5.1" />
-  <title>Deadline FPS v2.5.1 — 3D Zombie Wave</title>
-  <link rel="stylesheet" href="style.css?v=2.5.1" />
+  <link rel="manifest" href="manifest.json?v=2.6.0" />
+  <link rel="icon" type="image/png" href="icon.png?v=2.6.0" />
+  <link rel="apple-touch-icon" href="icon.png?v=2.6.0" />
+  <title>Deadline FPS v2.6 — 3D Zombie Wave</title>
+  <link rel="stylesheet" href="style.css?v=2.6.0" />
   <script type="importmap">
     {
       "imports": {
@@ -39,7 +39,7 @@
   <!-- Start Screen -->
   <div id="startOverlay" class="overlay">
     <div class="panel">
-      <div class="badge">3D FIRST-PERSON SHOOTER • v2.5</div>
+      <div class="badge">3D FIRST-PERSON SHOOTER • v2.6</div>
       <h1>DEADLINE <span>FPS</span></h1>
       <p>14 Senjata 3D, Gacha Crate, <strong>Dash &amp; Jump</strong>, Molotov &amp; Turret, 7 Variasi Zombie + Boss, 4 Map Realistis, &amp; Mabar Sync!</p>
       <div class="ctrl-grid">
@@ -83,7 +83,7 @@
     <div class="panel lobby-panel lobby-v2">
       <div class="lobby-head">
         <div>
-          <div class="badge">LOBBY • v2.5</div>
+          <div class="badge">LOBBY • v2.6</div>
           <h2 id="lobbyTitle">SELAMAT DATANG</h2>
         </div>
         <div class="lobby-wallet">
@@ -160,12 +160,47 @@
       <div class="start-actions" style="margin-top:14px;flex-wrap:wrap;">
         <button id="startMatchBtn" class="btn-start" style="flex:2;min-width:160px;">▶ MULAI SURVIVE</button>
         <button id="shareBtn" class="btn-lb" style="border-color:#22c55e;color:#86efac;">📲 AJAK</button>
+        <button id="studioBtn" class="btn-lb" style="border-color:#a855f7;color:#e9d5ff;">🎬 STUDIO</button>
         <button id="supportBtn" class="btn-lb" style="border-color:#f472b6;color:#fbcfe8;">💬 SARAN</button>
         <button id="lobbyHudBtn" class="btn-lb">⚙ HUD</button>
         <button id="lobbyBackBtn" class="btn-lb">KEMBALI</button>
       </div>
     </div>
   </div>
+
+  <!-- Studio Mode: Safe Local Sandbox Video Templates (NO Firebase / NO save!) -->
+  <div id="studioOverlay" class="overlay hidden">
+    <div class="panel">
+      <div class="badge" style="color:#e9d5ff;border-color:#a855f7;background:rgba(168,85,247,0.2);">🎬 STUDIO MODE • SANDBOX</div>
+      <h2 style="margin-bottom:6px;">TEMPLATE KLIP SINEMATIK</h2>
+      <p style="font-size:12px;margin-bottom:10px;">Pilih template, edit teks hook, lalu klik REKAM — video <strong>.webm</strong> otomatis tersimpan! <em>(Mode demo: tidak memengaruhi uang, senjata, atau Leaderboard.)</em></p>
+      <div class="shop-grid" style="margin-bottom:10px;" id="studioTplGrid">
+        <button class="shop-btn" style="padding:9px;background:#dc2626;" data-stpl="pov">😈 POV: Admin Iseng</button>
+        <button class="shop-btn" style="padding:9px;background:#ea580c;" data-stpl="wave10">🔥 Wave 10 Chaos</button>
+        <button class="shop-btn" style="padding:9px;background:#0284c7;" data-stpl="tour4">🌍 Tur 4 Map</button>
+        <button class="shop-btn" style="padding:9px;background:#ca8a04;" data-stpl="glowup">🔫 Pistol → Omega</button>
+        <button class="shop-btn" style="padding:9px;background:#991b1b;" data-stpl="boss5">⚠ 5 Boss + Turret</button>
+        <button class="shop-btn" style="padding:9px;background:#9333ea;" data-stpl="gacha">💎 Momen Gacha Hoki</button>
+        <button class="shop-btn" style="padding:9px;background:#0f766e;" data-stpl="wave5">💀 Tantangan Wave 5</button>
+        <button class="shop-btn" style="padding:9px;background:#16a34a;" data-stpl="natal">🎄 Promo Natal</button>
+      </div>
+      <div class="room-row" style="margin-bottom:8px;">
+        <input id="studioPrompt" type="text" maxlength="80" value="POV: UDAH SANTAI DI WAVE 2..." placeholder="Tulis teks hook video..." style="flex:1;background:rgba(8,8,14,0.85);border:1.5px solid #a855f7;border-radius:9px;padding:8px 10px;color:#fff;font-size:12px;font-weight:700;outline:none;" />
+      </div>
+      <div class="room-row" style="justify-content:center;margin-bottom:10px;flex-wrap:wrap;">
+        <button class="mini-btn" style="background:#334155;" data-sdur="10">10s</button>
+        <button class="mini-btn cyan-b" data-sdur="12">12s</button>
+        <button class="mini-btn" style="background:#334155;" data-sdur="15">15s</button>
+      </div>
+      <div class="start-actions">
+        <button id="studioRecBtn" class="btn-start" style="background:linear-gradient(135deg,#9333ea,#db2777);">🔴 REKAM &amp; SIMPAN</button>
+        <button id="studioCloseBtn" class="btn-lb">TUTUP</button>
+      </div>
+    </div>
+  </div>
+  <div id="studioHookBanner" class="hidden"></div>
+  <div id="studioWatermark" class="hidden">DEADLINE FPS • GRATIS • LINK DI BIO</div>
+  <button id="studioStopBtn" class="hidden" style="position:fixed;top:14px;right:14px;z-index:120;background:#dc2626;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-weight:900;font-size:12px;cursor:pointer;">⏹ STOP</button>
 
   <!-- Feedback / Saran & Support Modal -->
   <div id="supportOverlay" class="overlay hidden">
@@ -310,6 +345,6 @@
     </div>
   </div>
 
-  <script type="module" src="game.js?v=2.5.1"></script>
+  <script type="module" src="game.js?v=2.6.0"></script>
 </body>
 </html>

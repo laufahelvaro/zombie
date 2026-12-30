@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.5.1';
+const GAME_VERSION = '2.6.0';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
 const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
 const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
@@ -1297,6 +1297,7 @@ function resetGame() {
 }
 
 function saveMatchProgress() {
+  if (studioActive) return; // Studio Sandbox never modifies real cash, weapons, or Leaderboard!
   profile.cash = cash; profile.owned = { ...owned };
   if (wave > best.wave) best.wave = wave;
   if (score > best.score) best.score = score;
@@ -1346,6 +1347,170 @@ document.getElementById('buyHeal').onclick = () => {
   initAudio(); if (cash < 250) { showPop('Cash kurang!', '#fb7185'); return; }
   cash -= 250; hp = Math.min(maxHp, hp + 55); grenades += 1;
   showPop('+55 HP & +1 💣', '#4ade80'); updateHUD();
+};
+
+// ================= STUDIO MODE (SAFE LOCAL SANDBOX • 8 CINEMATIC TEMPLATES) =================
+const STUDIO_TPLS = {
+  pov:    { text: 'POV: UDAH SANTAI DI WAVE 2...', map: 'kota',  weap: 3,  wave: 2,  bosses: 0, mixed: false, event: 'pov' },
+  wave10: { text: 'NGGAK BANYAK YG KUAT WAVE 10 💀', map: 'kota',  weap: 9,  wave: 10, bosses: 1, mixed: true },
+  tour4:  { text: '16 TAHUN NEKAD BIKIN FPS 3D SENDIRI!', map: 'natal', weap: 11, wave: 4,  bosses: 1, mixed: false, event: 'tour4' },
+  glowup: { text: 'DARI PISTOL KENTANG → GOLDEN OMEGA!', map: 'gurun', weap: 0,  wave: 5,  bosses: 1, mixed: false, event: 'glowup' },
+  boss5:  { text: '5 BOSS + TURRET + MOLOTOV!! 🔥', map: 'hutan', weap: 5,  wave: 9,  bosses: 5, mixed: false, event: 'boss5' },
+  gacha:  { text: 'BUKA CRATE ELITE... DAPET MYTHIC?!', map: 'natal', weap: 1,  wave: 6,  bosses: 1, mixed: false, event: 'gacha' },
+  wave5:  { text: '90% NGGAK KUAT LEWAT WAVE 5 ⚠', map: 'gurun', weap: 2,  wave: 5,  bosses: 0, mixed: true },
+  natal:  { text: 'SPESIAL NATAL • KODE: NATAL2026 🎄', map: 'natal', weap: 11, wave: 6,  bosses: 1, mixed: false },
+};
+let studioActive = false, studioSel = 'pov', studioDur = 12, studioRecorder = null, studioTimers = [];
+const studioOverlay = document.getElementById('studioOverlay');
+const studioHookBanner = document.getElementById('studioHookBanner');
+const studioWatermark = document.getElementById('studioWatermark');
+const studioStopBtn = document.getElementById('studioStopBtn');
+const studioPrompt = document.getElementById('studioPrompt');
+
+function clearStudioTimers() {
+  studioTimers.forEach((id) => clearTimeout(id));
+  studioTimers = [];
+}
+function stopStudioMode() {
+  clearStudioTimers();
+  if (studioRecorder && studioRecorder.state === 'recording') { studioRecorder.stop(); return; }
+  studioActive = false; shieldTimer = 0; firing = false;
+  studioHookBanner.classList.add('hidden');
+  studioWatermark.classList.add('hidden');
+  studioStopBtn.classList.add('hidden');
+}
+function setStudioBanner(text, bg = 'rgba(0,0,0,0.68)', border = '#a855f7', color = '#fef08a') {
+  studioHookBanner.style.cssText = `position:fixed;top:15%;left:50%;transform:translateX(-50%);z-index:115;padding:9px 18px;border-radius:12px;background:${bg};border:2px solid ${border};color:${color};font-size:16px;font-weight:900;text-align:center;max-width:90vw;pointer-events:none;box-shadow:0 8px 26px rgba(0,0,0,0.5);`;
+  studioHookBanner.textContent = text;
+  studioHookBanner.classList.remove('hidden');
+}
+
+document.getElementById('studioBtn').onclick = () => { initAudio(); studioOverlay.classList.remove('hidden'); };
+document.getElementById('studioCloseBtn').onclick = () => studioOverlay.classList.add('hidden');
+studioStopBtn.onclick = stopStudioMode;
+
+document.querySelectorAll('[data-stpl]').forEach((b) => {
+  b.onclick = () => {
+    studioSel = b.dataset.stpl;
+    studioPrompt.value = STUDIO_TPLS[studioSel].text;
+    document.querySelectorAll('[data-stpl]').forEach((x) => { x.style.outline = x === b ? '2.5px solid #fde047' : 'none'; });
+    showPop(`Template: ${b.textContent}`, '#e9d5ff');
+  };
+});
+document.querySelectorAll('[data-sdur]').forEach((b) => {
+  b.onclick = () => {
+    studioDur = Number(b.dataset.sdur) || 12;
+    document.querySelectorAll('[data-sdur]').forEach((x) => { x.className = x === b ? 'mini-btn cyan-b' : 'mini-btn'; x.style.background = x === b ? '' : '#334155'; });
+  };
+});
+
+document.getElementById('studioRecBtn').onclick = () => {
+  initAudio();
+  if (!window.MediaRecorder || !canvas.captureStream) {
+    showPop('⚠ Browser ini belum mendukung rekam otomatis!', '#fb7185');
+    return;
+  }
+  const tpl = STUDIO_TPLS[studioSel] || STUDIO_TPLS.pov;
+  const hookTxt = (studioPrompt.value || tpl.text).trim();
+  studioOverlay.classList.add('hidden');
+  clearStudioTimers();
+
+  studioActive = true;
+  resetGame();
+  applyMap(tpl.map);
+  wave = tpl.wave || 4;
+  owned[tpl.weap] = true; selectWeapon(tpl.weap);
+  shieldTimer = studioDur + 4;
+  molotovs = 5; turretStock = 3; grenades = 6;
+  autoAim = true;
+  for (let i = 0; i < (tpl.bosses || 0); i++) spawnZombie('boss');
+  if (tpl.mixed) {
+    ['runner', 'exploder', 'spitter', 'crawler', 'brute', 'runner', 'exploder', 'spitter'].forEach((zt) => spawnZombie(zt));
+  } else {
+    for (let i = 0; i < 6; i++) spawnZombie(i % 2 === 0 ? 'runner' : 'walker');
+  }
+  updateHUD();
+
+  setStudioBanner(hookTxt);
+  studioWatermark.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:114;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.28);color:#f8fafc;font-size:11px;font-weight:800;letter-spacing:0.6px;pointer-events:none;';
+  studioWatermark.classList.remove('hidden');
+  studioStopBtn.classList.remove('hidden');
+
+  // Scripted cinematic moments per template!
+  if (tpl.event === 'pov') {
+    studioTimers.push(setTimeout(() => {
+      if (!studioActive) return;
+      setStudioBanner('👑 Halo guys, semangat ya! 😈', 'rgba(180,83,9,0.9)', '#fde047', '#fff');
+      sfx(520, 0.2, 'square', 0.08, 220);
+    }, 2800));
+    studioTimers.push(setTimeout(() => {
+      if (!studioActive) return;
+      setStudioBanner('💥 5 BOSS SEKALIGUS!!', 'rgba(153,27,27,0.92)', '#f87171', '#fef08a');
+      for (let i = 0; i < 5; i++) spawnZombie('boss');
+      throwMolotov();
+      owned[13] = true; selectWeapon(13);
+      updateHUD();
+    }, 4500));
+  } else if (tpl.event === 'tour4') {
+    const seq = [{ m: 'kota', t: '🏙 MAP 2: KOTA HANCUR' }, { m: 'gurun', t: '🏜 MAP 3: GURUN PIRAMIDA' }, { m: 'hutan', t: '🌲 MAP 4: HUTAN MISTERIUS' }];
+    seq.forEach((step, idx) => {
+      studioTimers.push(setTimeout(() => {
+        if (!studioActive) return;
+        applyMap(step.m);
+        setStudioBanner(step.t, 'rgba(15,23,42,0.85)', '#38bdf8', '#e0f2fe');
+      }, (idx + 1) * Math.floor((studioDur * 1000) / 4)));
+    });
+  } else if (tpl.event === 'glowup') {
+    studioTimers.push(setTimeout(() => {
+      if (!studioActive) return;
+      owned[13] = true; selectWeapon(13);
+      setStudioBanner('⚡ UPGRADE: GOLDEN OMEGA!!', 'rgba(161,98,7,0.92)', '#fde047', '#fef9c3');
+      sfx(440, 0.35, 'triangle', 0.12, 1040);
+      for (let i = 0; i < 3; i++) spawnZombie('runner');
+      updateHUD();
+    }, 4200));
+  } else if (tpl.event === 'boss5') {
+    studioTimers.push(setTimeout(() => { if (studioActive) { throwMolotov(); placeTurret(); } }, 1200));
+    studioTimers.push(setTimeout(() => { if (studioActive) { triggerDash(); throwGrenade(); } }, 4000));
+  } else if (tpl.event === 'gacha') {
+    studioTimers.push(setTimeout(() => {
+      if (!studioActive) return;
+      setStudioBanner('💎 CRATE ELITE DIBUKA...', 'rgba(88,28,135,0.92)', '#e879f9', '#f5d0fe');
+      sfx(330, 0.3, 'triangle', 0.08, 660);
+    }, 2200));
+    studioTimers.push(setTimeout(() => {
+      if (!studioActive) return;
+      owned[13] = true; selectWeapon(13);
+      setStudioBanner('🎉 JACKPOT: GOLDEN OMEGA (8%)!', 'rgba(161,98,7,0.95)', '#fde047', '#fef08a');
+      sfx(523, 0.45, 'triangle', 0.12, 1046);
+      spawnZombie('boss'); updateHUD();
+    }, 4800));
+  }
+
+  const stream = canvas.captureStream(30);
+  const chunks = [];
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  studioRecorder = new MediaRecorder(stream, { mimeType: mime });
+  studioRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  studioRecorder.onstop = () => {
+    clearStudioTimers();
+    studioActive = false; shieldTimer = 0; firing = false;
+    studioHookBanner.classList.add('hidden');
+    studioWatermark.classList.add('hidden');
+    studioStopBtn.classList.add('hidden');
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `deadline-fps-${studioSel}.webm`;
+    a.click();
+    openLobby();
+    showPop('✓ Klip tersimpan (.webm)! Tinggal edit & isi voice!', '#4ade80');
+  };
+  studioRecorder.start();
+  showPop(`🔴 Studio merekam ${studioDur} detik...`, '#f87171');
+  studioTimers.push(setTimeout(() => {
+    if (studioRecorder && studioRecorder.state === 'recording') studioRecorder.stop();
+  }, studioDur * 1000));
 };
 
 // ================= GLOBAL EVENTS LISTENER (Read-Only from Private admin.html) =================
@@ -1569,6 +1734,15 @@ function animate() {
     if (mv.lengthSq() > 0.01) { moving = true; if (mv.lengthSq() > 1) mv.normalize(); px = Math.max(-ARENA + 2, Math.min(ARENA - 2, px + mv.x * spd * dt)); pz = Math.max(-ARENA + 2, Math.min(ARENA - 2, pz + mv.z * spd * dt)); }
   }
   if (!grounded) { vy -= 28 * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } }
+
+  // Smooth cinematic auto-play during Studio Mode recording
+  if (studioActive) {
+    px = Math.sin(t * 0.85) * 11;
+    pz = Math.cos(t * 0.62) * 11;
+    moving = true;
+    firing = true;
+    if (Math.random() < dt * 0.35 && grounded) triggerJump();
+  }
 
   // Update camera BEFORE firing so raycast always matches what's on screen!
   camera.position.set(px, 2.55 + py, pz);
