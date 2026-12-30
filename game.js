@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.4.0';
+const GAME_VERSION = '2.4.1';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
 const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
 const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
@@ -1357,11 +1357,13 @@ document.getElementById('admSendMsg').onclick = async () => {
 
 // ================= ADMIN AUTO-REEL VIDEO GENERATOR (Canvas + MediaRecorder!) =================
 const REEL_TEMPLATES = {
-  hook:  { text: 'BRO, PENASARAN GAME APA NIH?!', map: 'natal', bosses: 0, weap: 13 },
-  boss:  { text: 'SPAWN 5 BOSS SEKALIGUS!!', map: 'kota', bosses: 5, weap: 5 },
-  natal: { text: 'SPESIAL NATAL • KODE: NATAL2026', map: 'natal', bosses: 1, weap: 11 },
+  hook:   { text: 'BRO, PENASARAN GAME APA NIH?!', map: 'natal', bosses: 0, weap: 13, wave: 4 },
+  boss:   { text: 'SPAWN 5 BOSS SEKALIGUS!!', map: 'kota', bosses: 5, weap: 5, wave: 9 },
+  natal:  { text: 'SPESIAL NATAL • KODE: NATAL2026', map: 'natal', bosses: 1, weap: 11, wave: 6 },
+  iklan5: { text: 'NGGAK BANYAK YG KUAT WAVE 10 💀', map: 'kota', bosses: 1, weap: 9, wave: 10, mixed: true },
 };
-let selectedTpl = 'hook';
+let selectedTpl = 'iklan5';
+let autoReelActive = false;
 document.querySelectorAll('[data-tpl]').forEach((b) => {
   b.onclick = () => {
     selectedTpl = b.dataset.tpl;
@@ -1380,10 +1382,18 @@ document.getElementById('admReelBtn').onclick = () => {
   adminOverlay.classList.add('hidden');
   applyMap(tpl.map);
   resetGame();
-  // Give awesome showcase weapon temporarily
+  // Give awesome showcase weapon temporarily + wave setup
+  wave = tpl.wave || 4;
   owned[tpl.weap] = true; selectWeapon(tpl.weap);
+  shieldTimer = 12; // stay alive during automatic showcase!
+  autoAim = true;
+  autoReelActive = true;
   for (let i = 0; i < (tpl.bosses || 1); i++) spawnZombie('boss');
-  for (let i = 0; i < 6; i++) spawnZombie(i % 2 === 0 ? 'runner' : 'walker');
+  if (tpl.mixed) {
+    ['runner', 'exploder', 'spitter', 'crawler', 'brute', 'runner', 'exploder', 'spitter'].forEach((zt) => spawnZombie(zt));
+  } else {
+    for (let i = 0; i < 6; i++) spawnZombie(i % 2 === 0 ? 'runner' : 'walker');
+  }
 
   const recOverlay = document.getElementById('reelOverlayText');
   recOverlay.style.cssText = 'position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:99;padding:8px 18px;border-radius:12px;background:rgba(0,0,0,0.65);border:2px solid #fde047;color:#fef08a;font-size:18px;font-weight:900;text-align:center;pointer-events:none;';
@@ -1395,6 +1405,8 @@ document.getElementById('admReelBtn').onclick = () => {
   const recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
   recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
   recorder.onstop = () => {
+    autoReelActive = false;
+    shieldTimer = 0;
     recOverlay.classList.add('hidden');
     const blob = new Blob(chunks, { type: 'video/webm' });
     const a = document.createElement('a');
@@ -1614,6 +1626,15 @@ function animate() {
     if (mv.lengthSq() > 0.01) { moving = true; if (mv.lengthSq() > 1) mv.normalize(); px = Math.max(-ARENA + 2, Math.min(ARENA - 2, px + mv.x * spd * dt)); pz = Math.max(-ARENA + 2, Math.min(ARENA - 2, pz + mv.z * spd * dt)); }
   }
   if (!grounded) { vy -= 28 * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } }
+
+  // Auto-play movement during Admin Auto-Reel recording (hands-free video capture!)
+  if (autoReelActive) {
+    px = Math.sin(t * 0.9) * 10;
+    pz = Math.cos(t * 0.65) * 10;
+    moving = true;
+    firing = true;
+    if (Math.random() < dt * 0.4 && grounded) triggerJump();
+  }
 
   // Update camera BEFORE firing so raycast always matches what's on screen!
   camera.position.set(px, 2.55 + py, pz);
