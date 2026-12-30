@@ -1,4 +1,4 @@
 {
-  "version": "2.4.2",
-  "notes": "🔒 v2.4.2: Security Patch — hapus identitas admin dari source code & ganti proteksi ke secret Admin Passkey (SHA-256)!"
+  "version": "2.5.0",
+  "notes": "🔒 v2.5.0: Firebase Auth asli + proteksi UID server-side! Akun, Leaderboard, dan Event Global sekarang aman dari serangan terminal!"
 }

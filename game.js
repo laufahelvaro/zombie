@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.4.2';
+const GAME_VERSION = '2.5.0';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
 const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
 const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
@@ -128,19 +128,84 @@ function startMusicLoop() {
   }, 240);
 }
 
-// ================= FIREBASE REALTIME DB =================
+// ================= FIREBASE REALTIME DB & AUTH =================
 const DB_URL = 'https://zombie-9ab42-default-rtdb.asia-southeast1.firebasedatabase.app';
+const FIREBASE_API_KEY = 'AIzaSyCUJx8gu6gGk8xpL6xZKPCw_CX8plHDKLg';
+const AUTH_BASE = 'https://identitytoolkit.googleapis.com/v1/accounts';
 const MY_ID = localStorage.getItem('deadline_pid') || ('p_' + Math.random().toString(36).slice(2, 10));
 localStorage.setItem('deadline_pid', MY_ID);
 
-async function fbPut(path, data) {
-  try { await fetch(`${DB_URL}/${path}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); } catch {}
+let authUid = localStorage.getItem('deadline_auth_uid') || '';
+let authIdToken = localStorage.getItem('deadline_id_token') || '';
+let authRefreshToken = localStorage.getItem('deadline_refresh_token') || '';
+let authTokenExpiry = Number(localStorage.getItem('deadline_token_exp') || 0);
+
+function saveAuthSession(uid, idToken, refreshToken, expiresInSec = 3600) {
+  authUid = uid || '';
+  authIdToken = idToken || '';
+  authRefreshToken = refreshToken || '';
+  authTokenExpiry = Date.now() + Math.max(60, Number(expiresInSec) - 120) * 1000;
+  localStorage.setItem('deadline_auth_uid', authUid);
+  localStorage.setItem('deadline_id_token', authIdToken);
+  localStorage.setItem('deadline_refresh_token', authRefreshToken);
+  localStorage.setItem('deadline_token_exp', String(authTokenExpiry));
 }
-async function fbGet(path) {
-  try { const r = await fetch(`${DB_URL}/${path}.json`); return await r.json(); } catch { return null; }
+function clearAuthSession() {
+  authUid = ''; authIdToken = ''; authRefreshToken = ''; authTokenExpiry = 0;
+  ['deadline_auth_uid', 'deadline_id_token', 'deadline_refresh_token', 'deadline_token_exp', 'deadline_account'].forEach((k) => localStorage.removeItem(k));
+  adminUnlocked = false;
 }
-async function fbDelete(path) {
-  try { await fetch(`${DB_URL}/${path}.json`, { method: 'DELETE' }); } catch {}
+async function ensureFreshToken() {
+  if (!authRefreshToken) return '';
+  if (authIdToken && Date.now() < authTokenExpiry) return authIdToken;
+  try {
+    const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(authRefreshToken)}`,
+    });
+    const d = await r.json();
+    if (d && d.id_token) {
+      saveAuthSession(d.user_id || authUid, d.id_token, d.refresh_token || authRefreshToken, d.expires_in);
+      return d.id_token;
+    }
+    clearAuthSession();
+  } catch {}
+  return '';
+}
+async function dbUrl(path, useAuth = true) {
+  const tok = useAuth ? await ensureFreshToken() : '';
+  return `${DB_URL}/${path}.json${tok ? `?auth=${encodeURIComponent(tok)}` : ''}`;
+}
+async function fbPut(path, data, useAuth = true) {
+  try {
+    const url = await dbUrl(path, useAuth);
+    const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    return r.ok;
+  } catch { return false; }
+}
+async function fbGet(path, useAuth = true) {
+  try {
+    const url = await dbUrl(path, useAuth);
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+async function fbDelete(path, useAuth = true) {
+  try {
+    const url = await dbUrl(path, useAuth);
+    const r = await fetch(url, { method: 'DELETE' });
+    return r.ok;
+  } catch { return false; }
+}
+async function fbAuthCall(endpoint, email, password) {
+  const r = await fetch(`${AUTH_BASE}:${endpoint}?key=${FIREBASE_API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  return await r.json();
 }
 function safeName(s) {
   return (s || 'Survivor').trim().replace(/[^a-zA-Z0-9_\- ]/g, '').slice(0, 16) || 'Survivor';
@@ -148,10 +213,8 @@ function safeName(s) {
 function acctKey(name) {
   return safeName(name).toLowerCase().replace(/\s+/g, '_');
 }
-async function hashPassword(pw) {
-  const buf = new TextEncoder().encode('deadline_salt_v1_' + pw);
-  const digest = await crypto.subtle.digest('SHA-256', buf);
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+function usernameToEmail(name) {
+  return `${acctKey(name)}@deadlinefps.game`;
 }
 
 // ================= SAVE & PROFILE =================
@@ -184,10 +247,18 @@ document.getElementById('startScore').textContent = best.score;
 let playerName = localStorage.getItem('deadline_nick') || 'Survivor';
 let loggedInUser = localStorage.getItem('deadline_account') || '';
 let roomCode = '';
-// Admin is verified via SHA-256 secret passkey (NO hardcoded username or password in source code!)
+// Admin is verified server-side via Firebase Auth UID in RTDB `adminCheck/<uid>: true`!
+// NO admin username, email, password, or UID is stored in source code.
 let adminUnlocked = false;
 function isAdmin() { return adminUnlocked === true; }
-// Secret trigger: press Ctrl+Shift+A on PC, or click the "LOBBY" badge 5 times fast on HP!
+async function checkAdminStatus() {
+  if (!authUid) { adminUnlocked = false; updateAuthUI(); return false; }
+  const flag = await fbGet(`adminCheck/${authUid}`, true);
+  adminUnlocked = flag === true;
+  updateAuthUI();
+  return adminUnlocked;
+}
+// Secret trigger: Ctrl+Shift+A (PC) or tap LOBBY badge 5× (HP) to re-verify Owner access
 let badgeTaps = 0, badgeTapTimer = null;
 const lobbyBadgeEl = document.querySelector('#lobbyOverlay .badge');
 if (lobbyBadgeEl) {
@@ -204,17 +275,12 @@ window.addEventListener('keydown', (e) => {
 });
 async function promptAdminUnlock() {
   if (adminUnlocked) { adminOverlay.classList.remove('hidden'); return; }
-  const key = prompt('Masukkan Admin Passkey:');
-  if (!key) return;
-  const inputHash = await hashPassword('ADMIN_KEY_' + key);
-  const stored = await fbGet('adminConfig/keyHash');
-  if (stored && inputHash === stored) {
-    adminUnlocked = true;
-    updateAuthUI();
-    showPop('👑 Admin Panel terbuka!', '#fde047');
+  const ok = await checkAdminStatus();
+  if (ok) {
+    showPop('👑 Owner Panel terbuka!', '#fde047');
     adminOverlay.classList.remove('hidden');
   } else {
-    showPop('⛔ Passkey salah!', '#fb7185');
+    showPop('⛔ Login dulu dengan akun Owner!', '#fb7185');
   }
 }
 
@@ -839,13 +905,13 @@ const teamHud = document.getElementById('teamHud');
 nickInput.value = loggedInUser || playerName;
 
 function updateAuthUI() {
-  if (loggedInUser) {
+  if (loggedInUser && authUid) {
     authStatus.textContent = isAdmin() ? `👑 OWNER aktif: ${playerName}` : `✓ Akun aktif: ${playerName} (Cloud Save ON)`;
     authStatus.style.color = isAdmin() ? '#fde047' : '#4ade80';
     nickInput.disabled = true; passInput.disabled = true;
     loginBtn.classList.add('hidden'); regBtn.classList.add('hidden'); logoutBtn.classList.remove('hidden');
   } else {
-    authStatus.textContent = 'Guest Mode • Daftar/Masuk biar progres aman lintas HP!';
+    authStatus.textContent = 'Guest Mode • Daftar/Masuk biar progres aman & masuk Leaderboard!';
     authStatus.style.color = '#93c5fd';
     nickInput.disabled = false; passInput.disabled = false;
     loginBtn.classList.remove('hidden'); regBtn.classList.remove('hidden'); logoutBtn.classList.add('hidden');
@@ -854,48 +920,74 @@ function updateAuthUI() {
   document.getElementById('hudAdminBtn').classList.toggle('hidden', !isAdmin());
 }
 updateAuthUI();
+if (authRefreshToken) checkAdminStatus();
 
 async function saveCloudProgress() {
-  const key = acctKey(playerName);
-  const ex = await fbGet(`leaderboard/${key}`);
-  await fbPut(`leaderboard/${key}`, { name: playerName, wave: Math.max(best.wave, ex?.wave || 1), score: Math.max(best.score, ex?.score || 0), updated: Date.now() });
+  if (!authUid) return;
+  const ex = await fbGet(`leaderboard/${authUid}`, true);
+  await fbPut(`leaderboard/${authUid}`, { name: playerName, wave: Math.max(best.wave, ex?.wave || 1), score: Math.max(best.score, ex?.score || 0), updated: Date.now() }, true);
   if (loggedInUser) {
-    const acc = await fbGet(`accounts/${acctKey(loggedInUser)}`);
-    if (acc) {
-      acc.bestWave = Math.max(best.wave, acc.bestWave || 1);
-      acc.bestScore = Math.max(best.score, acc.bestScore || 0);
-      acc.profile = profile;
-      await fbPut(`accounts/${acctKey(loggedInUser)}`, acc);
-    }
+    const acc = (await fbGet(`accounts/${authUid}`, true)) || {};
+    acc.name = playerName;
+    acc.bestWave = Math.max(best.wave, acc.bestWave || 1);
+    acc.bestScore = Math.max(best.score, acc.bestScore || 0);
+    acc.profile = profile;
+    await fbPut(`accounts/${authUid}`, acc, true);
   }
 }
 
 regBtn.onclick = async () => {
   initAudio();
   const u = safeName(nickInput.value), pw = passInput.value;
-  if (u.length < 2 || pw.length < 4) { authStatus.textContent = 'Username min 2 & Sandi min 4!'; return; }
-  const k = acctKey(u);
-  if (await fbGet(`accounts/${k}`)) { authStatus.textContent = '⚠ Username sudah dipakai! Klik MASUK.'; return; }
-  await fbPut(`accounts/${k}`, { name: u, passHash: await hashPassword(pw), bestWave: best.wave, bestScore: best.score, profile, created: Date.now() });
+  if (u.length < 2 || pw.length < 6) { authStatus.textContent = 'Username min 2 & Sandi min 6 karakter!'; return; }
+  authStatus.textContent = 'Mendaftarkan akun...';
+  const res = await fbAuthCall('signUp', usernameToEmail(u), pw);
+  if (res.error) {
+    const msg = res.error.message || '';
+    if (msg.includes('EMAIL_EXISTS')) authStatus.textContent = '⚠ Username sudah dipakai! Klik MASUK.';
+    else if (msg.includes('WEAK_PASSWORD')) authStatus.textContent = '⚠ Sandi terlalu lemah (min 6 karakter)!';
+    else authStatus.textContent = `⚠ Gagal daftar (${msg || 'cek koneksi'}).`;
+    return;
+  }
+  saveAuthSession(res.localId, res.idToken, res.refreshToken, res.expiresIn);
   playerName = u; loggedInUser = u;
   localStorage.setItem('deadline_nick', u); localStorage.setItem('deadline_account', u);
-  passInput.value = ''; updateAuthUI();
+  passInput.value = '';
+  await fbPut(`accounts/${authUid}`, { name: u, bestWave: best.wave, bestScore: best.score, profile, created: Date.now() }, true);
+  await saveCloudProgress();
+  await checkAdminStatus();
 };
 loginBtn.onclick = async () => {
   initAudio();
-  const u = safeName(nickInput.value), pw = passInput.value;
-  const acc = await fbGet(`accounts/${acctKey(u)}`);
-  if (!acc) { authStatus.textContent = '⚠ Akun tidak ditemukan!'; return; }
-  if (acc.passHash !== await hashPassword(pw)) { authStatus.textContent = '⚠ Sandi salah!'; return; }
-  playerName = acc.name || u; loggedInUser = playerName;
-  best.wave = Math.max(best.wave, acc.bestWave || 1);
-  best.score = Math.max(best.score, acc.bestScore || 0);
-  if (acc.profile) profile = { ...profile, ...acc.profile };
-  saveLocal();
+  const raw = nickInput.value.trim(), pw = passInput.value;
+  if (!raw || pw.length < 6) { authStatus.textContent = 'Isi Username/Email & Sandi min 6 karakter!'; return; }
+  const email = raw.includes('@') ? raw : usernameToEmail(raw);
+  authStatus.textContent = 'Masuk ke akun...';
+  const res = await fbAuthCall('signInWithPassword', email, pw);
+  if (res.error) {
+    const msg = res.error.message || '';
+    if (msg.includes('INVALID_LOGIN_CREDENTIALS') || msg.includes('EMAIL_NOT_FOUND') || msg.includes('INVALID_PASSWORD')) {
+      authStatus.textContent = '⚠ Username atau sandi salah!';
+    } else {
+      authStatus.textContent = `⚠ Gagal masuk (${msg || 'cek koneksi'}).`;
+    }
+    return;
+  }
+  saveAuthSession(res.localId, res.idToken, res.refreshToken, res.expiresIn);
+  const acc = await fbGet(`accounts/${authUid}`, true);
+  playerName = acc?.name || (raw.includes('@') ? 'Owner' : safeName(raw));
+  loggedInUser = playerName;
+  if (acc) {
+    best.wave = Math.max(best.wave, acc.bestWave || 1);
+    best.score = Math.max(best.score, acc.bestScore || 0);
+    if (acc.profile) profile = { ...profile, ...acc.profile };
+    saveLocal();
+  }
   localStorage.setItem('deadline_nick', playerName); localStorage.setItem('deadline_account', playerName);
-  passInput.value = ''; updateAuthUI();
+  passInput.value = '';
+  await checkAdminStatus();
 };
-logoutBtn.onclick = () => { loggedInUser = ''; localStorage.removeItem('deadline_account'); updateAuthUI(); };
+logoutBtn.onclick = () => { loggedInUser = ''; clearAuthSession(); updateAuthUI(); };
 
 // Teammate sculpted 3D mesh WITH FACE!
 function makeRemoteMesh(colorHex = 0x38bdf8) {
@@ -1213,7 +1305,7 @@ document.getElementById('fbSendBtn').onclick = async () => {
   const st = document.getElementById('fbStatus');
   if (txt.length < 3) { st.textContent = '⚠ Tulis sarannya dulu ya!'; st.style.color = '#fb7185'; return; }
   const fid = 'fb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-  await fbPut(`rooms/__global__/feedback/${fid}`, { from: playerName, text: txt, ts: Date.now() });
+  await fbPut(`feedback/${fid}`, { from: playerName, text: txt, ts: Date.now() }, false);
   document.getElementById('fbInput').value = '';
   st.textContent = '✓ Makasih! Saran kamu sudah terkirim ke creator!';
   st.style.color = '#4ade80';
@@ -1225,7 +1317,7 @@ document.getElementById('admViewFb').onclick = async () => {
   box.classList.toggle('hidden');
   if (box.classList.contains('hidden')) return;
   box.innerHTML = 'Memuat saran...';
-  const data = await fbGet('rooms/__global__/feedback');
+  const data = await fbGet('feedback', true);
   if (!data) { box.innerHTML = '<div class="lb-row">Belum ada saran masuk.</div>'; return; }
   const list = Object.values(data).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 15);
   box.innerHTML = list.map((f) => `<div class="lb-row" style="flex-direction:column;align-items:flex-start;gap:2px;"><strong>${safeName(f.from)}</strong><span>${String(f.text || '').replace(/[<>&]/g, '')}</span></div>`).join('');
