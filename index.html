@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
   <title>Deadline FPS v2.0 — 3D Zombie Wave</title>
-  <link rel="stylesheet" href="style.css?v=2.4.1" />
+  <link rel="stylesheet" href="style.css?v=2.4.2" />
   <script type="importmap">
     {
       "imports": {
@@ -173,7 +173,7 @@
     <div class="panel">
       <div class="badge" style="color:#fbcfe8;border-color:#f472b6;background:rgba(244,114,182,0.18);">💬 SARAN &amp; DUKUNGAN</div>
       <h2 style="margin-bottom:8px;">BANTU GAME MAKIN KEREN!</h2>
-      <p style="font-size:13px;margin-bottom:10px;">Game ini 100% gratis! Kirim ide update atau lapor bug langsung ke creator (<strong>soru2</strong>):</p>
+      <p style="font-size:13px;margin-bottom:10px;">Game ini 100% gratis! Kirim ide update atau lapor bug langsung ke creator:</p>
       <textarea id="fbInput" maxlength="200" rows="3" placeholder="Tulis saran senjata, map, atau bug yang kamu temuin..." style="width:100%;background:rgba(8,8,14,0.88);border:1.5px solid rgba(244,114,182,0.5);border-radius:10px;padding:9px 11px;color:#fff;font-size:13px;resize:none;margin-bottom:8px;outline:none;"></textarea>
       <div id="fbStatus" class="room-status" style="margin-bottom:10px;">Pesanmu langsung masuk ke Admin Panel!</div>
       <div class="start-actions" style="margin-bottom:10px;">
@@ -211,10 +211,10 @@
     </div>
   </div>
 
-  <!-- Admin Panel Modal (Only visible for account: soru2) -->
+  <!-- Admin Panel Modal (Protected by Secret Passkey — NO admin username in source code!) -->
   <div id="adminOverlay" class="overlay hidden">
     <div class="panel">
-      <div class="badge" style="color:#fde047;border-color:#f59e0b;background:rgba(245,158,11,0.2);">👑 ADMIN PANEL — SORU2</div>
+      <div class="badge" style="color:#fde047;border-color:#f59e0b;background:rgba(245,158,11,0.2);">👑 OWNER PANEL</div>
       <h2 style="margin-bottom:12px;">KONTROL OWNER</h2>
       <div class="shop-grid" style="margin-bottom:10px;">
         <button id="admCash" class="shop-btn" style="padding:10px;background:#16a34a;">💰 +$25K (Sendiri)</button>
@@ -358,6 +358,6 @@
     </div>
   </div>
 
-  <script type="module" src="game.js?v=2.4.1"></script>
+  <script type="module" src="game.js?v=2.4.2"></script>
 </body>
 </html>

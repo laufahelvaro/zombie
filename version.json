@@ -1,4 +1,4 @@
 {
-  "version": "2.4.1",
-  "notes": "🎬 v2.4.1: Template Video Iklan 5 (Wave 10) + Mode Auto-Play Hands-Free saat rekam video di Admin Panel!"
+  "version": "2.4.2",
+  "notes": "🔒 v2.4.2: Security Patch — hapus identitas admin dari source code & ganti proteksi ke secret Admin Passkey (SHA-256)!"
 }

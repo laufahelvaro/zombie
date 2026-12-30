@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.4.1';
+const GAME_VERSION = '2.4.2';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
 const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
 const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
@@ -184,7 +184,39 @@ document.getElementById('startScore').textContent = best.score;
 let playerName = localStorage.getItem('deadline_nick') || 'Survivor';
 let loggedInUser = localStorage.getItem('deadline_account') || '';
 let roomCode = '';
-function isAdmin() { return acctKey(loggedInUser || '') === 'soru2'; }
+// Admin is verified via SHA-256 secret passkey (NO hardcoded username or password in source code!)
+let adminUnlocked = false;
+function isAdmin() { return adminUnlocked === true; }
+// Secret trigger: press Ctrl+Shift+A on PC, or click the "LOBBY" badge 5 times fast on HP!
+let badgeTaps = 0, badgeTapTimer = null;
+const lobbyBadgeEl = document.querySelector('#lobbyOverlay .badge');
+if (lobbyBadgeEl) {
+  lobbyBadgeEl.style.cursor = 'pointer';
+  lobbyBadgeEl.addEventListener('click', () => {
+    badgeTaps += 1;
+    clearTimeout(badgeTapTimer);
+    badgeTapTimer = setTimeout(() => { badgeTaps = 0; }, 1400);
+    if (badgeTaps >= 5) { badgeTaps = 0; promptAdminUnlock(); }
+  });
+}
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.shiftKey && e.code === 'KeyA') { e.preventDefault(); promptAdminUnlock(); }
+});
+async function promptAdminUnlock() {
+  if (adminUnlocked) { adminOverlay.classList.remove('hidden'); return; }
+  const key = prompt('Masukkan Admin Passkey:');
+  if (!key) return;
+  const inputHash = await hashPassword('ADMIN_KEY_' + key);
+  const stored = await fbGet('adminConfig/keyHash');
+  if (stored && inputHash === stored) {
+    adminUnlocked = true;
+    updateAuthUI();
+    showPop('👑 Admin Panel terbuka!', '#fde047');
+    adminOverlay.classList.remove('hidden');
+  } else {
+    showPop('⛔ Passkey salah!', '#fb7185');
+  }
+}
 
 // ================= 14 BALANCED WEAPONS =================
 const WEAPONS = [
@@ -808,7 +840,7 @@ nickInput.value = loggedInUser || playerName;
 
 function updateAuthUI() {
   if (loggedInUser) {
-    authStatus.textContent = isAdmin() ? `👑 OWNER/ADMIN aktif: ${playerName}` : `✓ Akun aktif: ${playerName} (Cloud Save ON)`;
+    authStatus.textContent = isAdmin() ? `👑 OWNER aktif: ${playerName}` : `✓ Akun aktif: ${playerName} (Cloud Save ON)`;
     authStatus.style.color = isAdmin() ? '#fde047' : '#4ade80';
     nickInput.disabled = true; passInput.disabled = true;
     loginBtn.classList.add('hidden'); regBtn.classList.add('hidden'); logoutBtn.classList.remove('hidden');
@@ -1274,7 +1306,7 @@ document.getElementById('buyHeal').onclick = () => {
   showPop('+55 HP & +1 💣', '#4ade80'); updateHUD();
 };
 
-// ================= ADMIN PANEL (ONLY: soru2) =================
+// ================= ADMIN PANEL (PROTECTED BY SECRET PASSKEY) =================
 let doubleCashEvent = false, doubleCashEndsAt = 0;
 let lastAnnId = localStorage.getItem('dl_last_ann_id') || '';
 let lastGiftId = localStorage.getItem('dl_last_gift_id') || '';
