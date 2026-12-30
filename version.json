@@ -1,4 +1,4 @@
 {
-  "version": "2.5.0",
-  "notes": "🔒 v2.5.0: Firebase Auth asli + proteksi UID server-side! Akun, Leaderboard, dan Event Global sekarang aman dari serangan terminal!"
+  "version": "2.5.1",
+  "notes": "🔒 v2.5.1: Admin Panel resmi dihapus total dari game publik & dipindah ke panel privat terpisah!"
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ================= AUTO UPDATE CHECKER (WEB & APK) =================
-const GAME_VERSION = '2.5.0';
+const GAME_VERSION = '2.5.1';
 const SUPPORT_URL = 'https://trakteer.id/laufahrizan_elvaro';
 const FOLLOW_URL = 'https://www.tiktok.com/@laufahrizanelvaro';
 const IG_URL = 'https://www.instagram.com/laufah_elvaro/';
@@ -153,7 +153,6 @@ function saveAuthSession(uid, idToken, refreshToken, expiresInSec = 3600) {
 function clearAuthSession() {
   authUid = ''; authIdToken = ''; authRefreshToken = ''; authTokenExpiry = 0;
   ['deadline_auth_uid', 'deadline_id_token', 'deadline_refresh_token', 'deadline_token_exp', 'deadline_account'].forEach((k) => localStorage.removeItem(k));
-  adminUnlocked = false;
 }
 async function ensureFreshToken() {
   if (!authRefreshToken) return '';
@@ -247,42 +246,7 @@ document.getElementById('startScore').textContent = best.score;
 let playerName = localStorage.getItem('deadline_nick') || 'Survivor';
 let loggedInUser = localStorage.getItem('deadline_account') || '';
 let roomCode = '';
-// Admin is verified server-side via Firebase Auth UID in RTDB `adminCheck/<uid>: true`!
-// NO admin username, email, password, or UID is stored in source code.
-let adminUnlocked = false;
-function isAdmin() { return adminUnlocked === true; }
-async function checkAdminStatus() {
-  if (!authUid) { adminUnlocked = false; updateAuthUI(); return false; }
-  const flag = await fbGet(`adminCheck/${authUid}`, true);
-  adminUnlocked = flag === true;
-  updateAuthUI();
-  return adminUnlocked;
-}
-// Secret trigger: Ctrl+Shift+A (PC) or tap LOBBY badge 5× (HP) to re-verify Owner access
-let badgeTaps = 0, badgeTapTimer = null;
-const lobbyBadgeEl = document.querySelector('#lobbyOverlay .badge');
-if (lobbyBadgeEl) {
-  lobbyBadgeEl.style.cursor = 'pointer';
-  lobbyBadgeEl.addEventListener('click', () => {
-    badgeTaps += 1;
-    clearTimeout(badgeTapTimer);
-    badgeTapTimer = setTimeout(() => { badgeTaps = 0; }, 1400);
-    if (badgeTaps >= 5) { badgeTaps = 0; promptAdminUnlock(); }
-  });
-}
-window.addEventListener('keydown', (e) => {
-  if (e.ctrlKey && e.shiftKey && e.code === 'KeyA') { e.preventDefault(); promptAdminUnlock(); }
-});
-async function promptAdminUnlock() {
-  if (adminUnlocked) { adminOverlay.classList.remove('hidden'); return; }
-  const ok = await checkAdminStatus();
-  if (ok) {
-    showPop('👑 Owner Panel terbuka!', '#fde047');
-    adminOverlay.classList.remove('hidden');
-  } else {
-    showPop('⛔ Login dulu dengan akun Owner!', '#fb7185');
-  }
-}
+// Admin Panel has been completely removed from the public game client and moved to a private standalone admin.html!
 
 // ================= 14 BALANCED WEAPONS =================
 const WEAPONS = [
@@ -906,8 +870,8 @@ nickInput.value = loggedInUser || playerName;
 
 function updateAuthUI() {
   if (loggedInUser && authUid) {
-    authStatus.textContent = isAdmin() ? `👑 OWNER aktif: ${playerName}` : `✓ Akun aktif: ${playerName} (Cloud Save ON)`;
-    authStatus.style.color = isAdmin() ? '#fde047' : '#4ade80';
+    authStatus.textContent = `✓ Akun aktif: ${playerName} (Cloud Save ON)`;
+    authStatus.style.color = '#4ade80';
     nickInput.disabled = true; passInput.disabled = true;
     loginBtn.classList.add('hidden'); regBtn.classList.add('hidden'); logoutBtn.classList.remove('hidden');
   } else {
@@ -916,11 +880,8 @@ function updateAuthUI() {
     nickInput.disabled = false; passInput.disabled = false;
     loginBtn.classList.remove('hidden'); regBtn.classList.remove('hidden'); logoutBtn.classList.add('hidden');
   }
-  document.getElementById('lobbyAdminBtn').classList.toggle('hidden', !isAdmin());
-  document.getElementById('hudAdminBtn').classList.toggle('hidden', !isAdmin());
 }
 updateAuthUI();
-if (authRefreshToken) checkAdminStatus();
 
 async function saveCloudProgress() {
   if (!authUid) return;
@@ -955,7 +916,7 @@ regBtn.onclick = async () => {
   passInput.value = '';
   await fbPut(`accounts/${authUid}`, { name: u, bestWave: best.wave, bestScore: best.score, profile, created: Date.now() }, true);
   await saveCloudProgress();
-  await checkAdminStatus();
+  updateAuthUI();
 };
 loginBtn.onclick = async () => {
   initAudio();
@@ -985,7 +946,7 @@ loginBtn.onclick = async () => {
   }
   localStorage.setItem('deadline_nick', playerName); localStorage.setItem('deadline_account', playerName);
   passInput.value = '';
-  await checkAdminStatus();
+  updateAuthUI();
 };
 logoutBtn.onclick = () => { loggedInUser = ''; clearAuthSession(); updateAuthUI(); };
 
@@ -1311,17 +1272,6 @@ document.getElementById('fbSendBtn').onclick = async () => {
   st.style.color = '#4ade80';
   sfx(620, 0.16, 'triangle', 0.08, 960);
 };
-document.getElementById('admViewFb').onclick = async () => {
-  if (!isAdmin()) return;
-  const box = document.getElementById('admFbBox');
-  box.classList.toggle('hidden');
-  if (box.classList.contains('hidden')) return;
-  box.innerHTML = 'Memuat saran...';
-  const data = await fbGet('feedback', true);
-  if (!data) { box.innerHTML = '<div class="lb-row">Belum ada saran masuk.</div>'; return; }
-  const list = Object.values(data).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 15);
-  box.innerHTML = list.map((f) => `<div class="lb-row" style="flex-direction:column;align-items:flex-start;gap:2px;"><strong>${safeName(f.from)}</strong><span>${String(f.text || '').replace(/[<>&]/g, '')}</span></div>`).join('');
-};
 
 function resetGame() {
   [zombies, fx, powerups, acidShots, firePools, turrets].forEach((arr) => { arr.forEach((o) => scene.remove(o.mesh)); arr.length = 0; });
@@ -1398,13 +1348,12 @@ document.getElementById('buyHeal').onclick = () => {
   showPop('+55 HP & +1 💣', '#4ade80'); updateHUD();
 };
 
-// ================= ADMIN PANEL (PROTECTED BY SECRET PASSKEY) =================
+// ================= GLOBAL EVENTS LISTENER (Read-Only from Private admin.html) =================
 let doubleCashEvent = false, doubleCashEndsAt = 0;
 let lastAnnId = localStorage.getItem('dl_last_ann_id') || '';
 let lastGiftId = localStorage.getItem('dl_last_gift_id') || '';
 let lastBossId = localStorage.getItem('dl_last_boss_id') || '';
 let globalInitDone = false;
-const adminOverlay = document.getElementById('adminOverlay');
 
 function updateEventBadge() {
   const b = document.getElementById('eventBadge'), tm = document.getElementById('eventTimer');
@@ -1417,136 +1366,6 @@ function updateEventBadge() {
   } else { doubleCashEvent = false; b.classList.add('hidden'); }
 }
 setInterval(updateEventBadge, 1000);
-
-async function setDoubleCashDuration(min) {
-  if (!isAdmin()) return;
-  doubleCashEndsAt = min > 0 ? Date.now() + min * 60000 : 0;
-  await fbPut('rooms/__global__/serverEvent', { doubleCash: min > 0, endsAt: doubleCashEndsAt, ts: Date.now() });
-  updateEventBadge(); showPop(min > 0 ? `🔥 2X CASH (${min}m)!` : '2x Cash OFF', '#fde047');
-}
-async function adminSpawnBosses(count) {
-  if (!isAdmin()) return;
-  adminOverlay.classList.add('hidden');
-  const id = 'b_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now();
-  lastBossId = id; try { localStorage.setItem('dl_last_boss_id', id); } catch {}
-  await fbPut('rooms/__global__/globalBoss', { id, count, ts: Date.now() });
-  if (mode !== 'playing') resetGame();
-  for (let i = 0; i < count; i++) spawnZombie('boss');
-  updateHUD(); showPop(`👑 SPAWN ${count} BOSS!`, '#f87171');
-}
-
-document.getElementById('lobbyAdminBtn').onclick = () => { if (isAdmin()) adminOverlay.classList.remove('hidden'); };
-document.getElementById('hudAdminBtn').onclick = () => { if (isAdmin()) adminOverlay.classList.remove('hidden'); };
-document.getElementById('admClose').onclick = () => adminOverlay.classList.add('hidden');
-document.getElementById('admCash').onclick = () => {
-  if (!isAdmin()) return;
-  profile.cash += 25000; cash += 25000; saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
-  showPop(`👑 +$25,000! Total: $${profile.cash}`, '#fde047');
-};
-document.getElementById('admGiftAll').onclick = async () => {
-  if (!isAdmin()) return;
-  const id = 'g_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now();
-  lastGiftId = id; try { localStorage.setItem('dl_last_gift_id', id); } catch {}
-  await fbPut('rooms/__global__/globalGift', { amount: 2000, id, ts: Date.now() });
-  profile.cash += 2000; cash += 2000; saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
-  showPop('🎁 +$2,000 ke SEMUA pemain!', '#4ade80');
-};
-document.getElementById('admAll').onclick = () => {
-  if (!isAdmin()) return;
-  WEAPONS.forEach((w) => { profile.owned[w.id] = true; owned[w.id] = true; });
-  profile.armorLv = 6; profile.speedLv = 4; profile.startGren = 6; profile.startMol = 5; profile.startTurret = 3;
-  maxHp = 250; hp = maxHp; grenades = 6; molotovs = 5; turretStock = 3;
-  saveLocal(); saveCloudProgress(); renderLobbyShop(); updateHUD();
-  showPop('👑 14 Senjata + Max Gear!', '#4ade80');
-};
-document.getElementById('admBoss').onclick = () => adminSpawnBosses(1);
-document.getElementById('admBoss5').onclick = () => adminSpawnBosses(5);
-document.getElementById('admWave').onclick = () => { if (!isAdmin() || mode !== 'playing') return; wave += 1; waveLeft = 6 + wave * 3; updateHUD(); };
-document.getElementById('admHeal').onclick = () => { if (!isAdmin()) return; hp = maxHp; updateHUD(); showPop('👑 HP FULL!', '#4ade80'); };
-document.getElementById('admEvent').onclick = () => setDoubleCashDuration(5);
-document.getElementById('admEv5').onclick = () => setDoubleCashDuration(5);
-document.getElementById('admEv10').onclick = () => setDoubleCashDuration(10);
-document.getElementById('admEv15').onclick = () => setDoubleCashDuration(15);
-document.getElementById('admEvOff').onclick = () => setDoubleCashDuration(0);
-document.getElementById('admSendMsg').onclick = async () => {
-  if (!isAdmin()) return;
-  const txt = document.getElementById('admMsgInput').value.trim(); if (!txt) return;
-  const id = 'a_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now();
-  lastAnnId = id; try { localStorage.setItem('dl_last_ann_id', id); } catch {}
-  await fbPut('rooms/__global__/announcement', { text: txt, id, ts: Date.now() });
-  document.getElementById('admMsgInput').value = '';
-  document.getElementById('announceText').textContent = txt;
-  const ab = document.getElementById('announceBanner'); ab.classList.remove('hidden'); setTimeout(() => ab.classList.add('hidden'), 8000);
-};
-
-// ================= ADMIN AUTO-REEL VIDEO GENERATOR (Canvas + MediaRecorder!) =================
-const REEL_TEMPLATES = {
-  hook:   { text: 'BRO, PENASARAN GAME APA NIH?!', map: 'natal', bosses: 0, weap: 13, wave: 4 },
-  boss:   { text: 'SPAWN 5 BOSS SEKALIGUS!!', map: 'kota', bosses: 5, weap: 5, wave: 9 },
-  natal:  { text: 'SPESIAL NATAL • KODE: NATAL2026', map: 'natal', bosses: 1, weap: 11, wave: 6 },
-  iklan5: { text: 'NGGAK BANYAK YG KUAT WAVE 10 💀', map: 'kota', bosses: 1, weap: 9, wave: 10, mixed: true },
-};
-let selectedTpl = 'iklan5';
-let autoReelActive = false;
-document.querySelectorAll('[data-tpl]').forEach((b) => {
-  b.onclick = () => {
-    selectedTpl = b.dataset.tpl;
-    document.getElementById('admReelPrompt').value = REEL_TEMPLATES[selectedTpl].text;
-    showPop(`Template: ${b.textContent}`, '#38bdf8');
-  };
-});
-document.getElementById('admReelBtn').onclick = () => {
-  if (!isAdmin()) return;
-  if (!window.MediaRecorder || !canvas.captureStream) {
-    showPop('⚠ Browser tidak support auto-record!', '#fb7185');
-    return;
-  }
-  const tpl = REEL_TEMPLATES[selectedTpl] || REEL_TEMPLATES.hook;
-  const hookText = (document.getElementById('admReelPrompt').value || tpl.text).trim();
-  adminOverlay.classList.add('hidden');
-  applyMap(tpl.map);
-  resetGame();
-  // Give awesome showcase weapon temporarily + wave setup
-  wave = tpl.wave || 4;
-  owned[tpl.weap] = true; selectWeapon(tpl.weap);
-  shieldTimer = 12; // stay alive during automatic showcase!
-  autoAim = true;
-  autoReelActive = true;
-  for (let i = 0; i < (tpl.bosses || 1); i++) spawnZombie('boss');
-  if (tpl.mixed) {
-    ['runner', 'exploder', 'spitter', 'crawler', 'brute', 'runner', 'exploder', 'spitter'].forEach((zt) => spawnZombie(zt));
-  } else {
-    for (let i = 0; i < 6; i++) spawnZombie(i % 2 === 0 ? 'runner' : 'walker');
-  }
-
-  const recOverlay = document.getElementById('reelOverlayText');
-  recOverlay.style.cssText = 'position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:99;padding:8px 18px;border-radius:12px;background:rgba(0,0,0,0.65);border:2px solid #fde047;color:#fef08a;font-size:18px;font-weight:900;text-align:center;pointer-events:none;';
-  recOverlay.textContent = hookText;
-  recOverlay.classList.remove('hidden');
-
-  const stream = canvas.captureStream(30);
-  const chunks = [];
-  const recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-  recorder.onstop = () => {
-    autoReelActive = false;
-    shieldTimer = 0;
-    recOverlay.classList.add('hidden');
-    const blob = new Blob(chunks, { type: 'video/webm' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `deadline-fps-${selectedTpl}.webm`;
-    a.click();
-    showPop('✓ Video tersimpan (.webm)! Tinggal isi voice!', '#4ade80');
-  };
-  recorder.start();
-  showPop('🔴 Merekam 10 detik... Tunjukkan aksimu!', '#f87171');
-  setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 10000);
-};
-document.getElementById('admResetLb').onclick = async () => {
-  if (!isAdmin() || !confirm('Reset semua Leaderboard?')) return;
-  await fbDelete('leaderboard'); showPop('✓ LB di-reset!', '#fca5a5');
-};
 
 async function pollGlobalEvents() {
   const gd = await fbGet('rooms/__global__'); if (!gd) return;
@@ -1750,15 +1569,6 @@ function animate() {
     if (mv.lengthSq() > 0.01) { moving = true; if (mv.lengthSq() > 1) mv.normalize(); px = Math.max(-ARENA + 2, Math.min(ARENA - 2, px + mv.x * spd * dt)); pz = Math.max(-ARENA + 2, Math.min(ARENA - 2, pz + mv.z * spd * dt)); }
   }
   if (!grounded) { vy -= 28 * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } }
-
-  // Auto-play movement during Admin Auto-Reel recording (hands-free video capture!)
-  if (autoReelActive) {
-    px = Math.sin(t * 0.9) * 10;
-    pz = Math.cos(t * 0.65) * 10;
-    moving = true;
-    firing = true;
-    if (Math.random() < dt * 0.4 && grounded) triggerJump();
-  }
 
   // Update camera BEFORE firing so raycast always matches what's on screen!
   camera.position.set(px, 2.55 + py, pz);
